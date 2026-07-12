@@ -1,0 +1,3415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏管理器 - Game Manager Panel</title>
+    <style>
+        :root {
+            --bg-primary: #0f1119;
+            --bg-secondary: #161822;
+            --bg-card: #1c1f2e;
+            --bg-hover: #252839;
+            --border: #2a2d3e;
+            --text-primary: #e4e6f0;
+            --text-secondary: #8b8fa8;
+            --text-muted: #5a5e76;
+            --accent: #6c5ce7;
+            --accent-hover: #7f71ed;
+            --accent-glow: rgba(108, 92, 231, 0.3);
+            --success: #00d68f;
+            --success-bg: rgba(0, 214, 143, 0.1);
+            --danger: #ff6b6b;
+            --danger-bg: rgba(255, 107, 107, 0.1);
+            --warning: #ffd93d;
+            --warning-bg: rgba(255, 217, 61, 0.1);
+            --info: #54a0ff;
+            --info-bg: rgba(84, 160, 255, 0.1);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+            --transition: all 0.2s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* ====== 侧边栏 ====== */
+        .sidebar {
+            position: fixed; left: 0; top: 0; bottom: 0;
+            width: 240px; background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 24px 16px; display: flex; flex-direction: column; z-index: 100;
+        }
+        .logo {
+            display: flex; align-items: center; gap: 12px;
+            padding: 0 8px 24px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+        }
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--accent), #a29bfe);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px;
+        }
+        .logo-text h2 { font-size: 16px; font-weight: 700; }
+        .logo-text span { font-size: 11px; color: var(--text-secondary); }
+        .nav-section { margin-bottom: 8px; }
+        .nav-section-title {
+            font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+            color: var(--text-muted); padding: 8px; font-weight: 600;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: var(--radius-sm);
+            cursor: pointer; transition: var(--transition);
+            color: var(--text-secondary); font-size: 14px; font-weight: 500; margin-bottom: 2px;
+        }
+        .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent); color: #fff; }
+        .nav-item .badge {
+            margin-left: auto; background: var(--danger); color: #fff;
+            font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600;
+        }
+        .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+        .system-stats { font-size: 11px; color: var(--text-muted); }
+        .system-stats .stat-row { display: flex; justify-content: space-between; padding: 4px 8px; }
+        .stat-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .stat-dot.online { background: var(--success); }
+        .stat-dot.offline { background: var(--text-muted); }
+
+        /* ====== 主内容区 ====== */
+        .main-content { margin-left: 240px; padding: 24px 32px; }
+        .top-bar {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px;
+        }
+        .page-title { font-size: 26px; font-weight: 700; }
+        .top-actions { display: flex; gap: 10px; }
+
+        .btn {
+            padding: 10px 20px; border-radius: var(--radius-sm); border: none;
+            cursor: pointer; font-size: 14px; font-weight: 600;
+            transition: var(--transition); display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 4px 15px var(--accent-glow); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-primary); }
+        .btn-outline:hover { background: var(--bg-hover); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-xs { padding: 4px 10px; font-size: 11px; border-radius: 6px; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-warning { background: var(--warning); color: #1a1a2e; }
+        .btn-info { background: var(--info); color: #fff; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* ====== 统计卡片 ====== */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px;
+        }
+        .stat-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 20px; transition: var(--transition);
+        }
+        .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .stat-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .stat-card-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .stat-card-icon.purple { background: rgba(108,92,231,0.15); }
+        .stat-card-icon.green { background: var(--success-bg); }
+        .stat-card-icon.blue { background: var(--info-bg); }
+        .stat-card-icon.yellow { background: var(--warning-bg); }
+        .stat-card-value { font-size: 28px; font-weight: 700; }
+        .stat-card-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+        /* ====== 搜索过滤 ====== */
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-input {
+            flex: 1; min-width: 200px; max-width: 360px;
+            padding: 10px 16px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border); background: var(--bg-card);
+            color: var(--text-primary); font-size: 14px; outline: none; transition: var(--transition);
+        }
+        .search-input:focus { border-color: var(--accent); }
+        .search-input::placeholder { color: var(--text-muted); }
+        .filter-tag {
+            padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border);
+            background: transparent; color: var(--text-secondary);
+            cursor: pointer; font-size: 13px; transition: var(--transition); font-weight: 500;
+        }
+        .filter-tag:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .filter-tag.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* ====== 游戏列表 ====== */
+        .games-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .games-table th {
+            text-align: left; padding: 0 16px 8px; font-size: 11px;
+            text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600;
+        }
+        .games-table td { padding: 16px; }
+        .games-table tr.game-row {
+            background: var(--bg-card); border-radius: var(--radius); transition: var(--transition); cursor: pointer;
+        }
+        .games-table tr.game-row td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+        .games-table tr.game-row td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+        .games-table tr.game-row:hover { background: var(--bg-hover); transform: translateX(4px); }
+        .game-info { display: flex; align-items: center; gap: 12px; }
+        .game-icon {
+            width: 40px; height: 40px; border-radius: 10px; background: var(--bg-hover);
+            display: flex; align-items: center; justify-content: center; font-size: 20px;
+        }
+        .game-name { font-weight: 600; font-size: 15px; }
+        .game-path { font-size: 11px; color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .status-badge {
+            padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .status-badge.running { background: var(--success-bg); color: var(--success); }
+        .status-badge.stopped { background: rgba(138, 143, 168, 0.1); color: var(--text-muted); }
+        .status-badge.restarting { background: var(--warning-bg); color: var(--warning); }
+        .status-badge.downloading { background: var(--info-bg); color: var(--info); }
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+        .status-dot.running { background: var(--success); box-shadow: 0 0 8px var(--success); }
+        .status-dot.stopped { background: var(--text-muted); }
+        .status-dot.restarting { background: var(--warning); animation: pulse 1s infinite; }
+        .status-dot.downloading { background: var(--info); animation: pulse 0.6s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .progress-bar-bg { width: 100px; height: 6px; background: var(--bg-hover); border-radius: 3px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+        .progress-bar-fill.cpu { background: linear-gradient(90deg, var(--info), var(--accent)); }
+        .progress-bar-fill.mem { background: linear-gradient(90deg, var(--warning), var(--danger)); }
+        .action-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+
+        /* ====== 下载进度条 ====== */
+        .download-progress {
+            margin-top: 8px; padding: 8px 12px; background: var(--bg-secondary);
+            border-radius: var(--radius-sm); border: 1px solid var(--info);
+        }
+        .download-progress .progress-text { font-size: 12px; color: var(--info); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+        .download-progress .progress-bar {
+            width: 100%; height: 4px; background: var(--bg-hover); border-radius: 2px; overflow: hidden;
+        }
+        .download-progress .progress-fill {
+            height: 100%; background: var(--info); border-radius: 2px;
+            animation: indeterminate 1.5s ease-in-out infinite;
+        }
+        @keyframes indeterminate {
+            0% { width: 0%; margin-left: 0; }
+            50% { width: 60%; margin-left: 20%; }
+            100% { width: 0%; margin-left: 100%; }
+        }
+
+        /* ====== 模态框 ====== */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
+            z-index: 1000; opacity: 0; visibility: hidden; transition: var(--transition);
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 28px; width: 560px;
+            max-width: 90vw; box-shadow: var(--shadow); max-height: 85vh; overflow-y: auto;
+        }
+        .modal.large { width: 800px; }
+        .modal h3 { font-size: 20px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block; font-size: 12px; font-weight: 600;
+            color: var(--text-secondary); margin-bottom: 6px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 14px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border); background: var(--bg-secondary);
+            color: var(--text-primary); font-size: 14px; outline: none; transition: var(--transition);
+        }
+        .form-group textarea {
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px; resize: vertical; min-height: 300px; line-height: 1.6;
+            tab-size: 4;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+        .form-row { display: flex; gap: 12px; }
+        .form-row .form-group { flex: 1; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+        .toggle-switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute; cursor: pointer; inset: 0;
+            background: var(--bg-hover); border-radius: 24px; transition: var(--transition);
+        }
+        .toggle-slider:before {
+            content: ''; position: absolute; width: 18px; height: 18px;
+            left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: var(--transition);
+        }
+        .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+        .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+        /* ====== 设置页面 ====== */
+        .settings-section {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 24px; margin-bottom: 20px;
+        }
+        .settings-section h3 { font-size: 18px; margin-bottom: 16px; color: var(--text-primary); }
+        .settings-section p { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+        .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .setting-row:last-child { border-bottom: none; }
+        .setting-label { font-size: 14px; font-weight: 500; }
+        .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .setting-control { display: flex; align-items: center; gap: 8px; }
+        .setting-control input {
+            padding: 8px 12px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border); background: var(--bg-secondary);
+            color: var(--text-primary); font-size: 13px; outline: none; width: 200px;
+        }
+        .setting-control input:focus { border-color: var(--accent); }
+
+        /* ====== Toast ====== */
+        .toast-container {
+            position: fixed; top: 20px; right: 20px; z-index: 2000;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .toast {
+            padding: 14px 20px; border-radius: var(--radius-sm); color: #fff;
+            font-size: 14px; font-weight: 500; animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow); min-width: 280px;
+        }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.info { background: var(--info); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* ====== 确认对话框 ====== */
+        .confirm-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1100; opacity: 0; visibility: hidden; transition: var(--transition);
+        }
+        .confirm-overlay.active { opacity: 1; visibility: visible; }
+        .confirm-box {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 24px; text-align: center;
+            max-width: 400px; box-shadow: var(--shadow);
+        }
+        .confirm-box h4 { margin-bottom: 12px; font-size: 18px; }
+        .confirm-box p { color: var(--text-secondary); margin-bottom: 20px; font-size: 14px; }
+        .confirm-actions { display: flex; justify-content: center; gap: 10px; }
+
+        /* ====== 文件管理器 ====== */
+        .fm-tree-entry { display: flex; align-items: center; padding: 4px 12px; cursor: pointer; gap: 6px; transition: background 0.1s; }
+        .fm-tree-entry:hover { background: var(--bg-hover); }
+        .fm-tree-entry.selected { background: var(--accent); color: #fff; }
+        .fm-tree-entry .fm-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fm-tree-entry .fm-size { font-size: 10px; color: var(--text-muted); flex-shrink: 0; }
+
+        /* ====== 代码编辑器 ====== */
+        .code-editor-container { display: flex; flex: 1; position: relative; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+        .code-editor-linenums {
+            flex-shrink: 0; width: 48px; background: var(--bg-secondary); color: var(--text-muted);
+            font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 13px; line-height: 21px;
+            text-align: right; padding: 16px 8px 16px 4px; overflow: hidden; user-select: none;
+            border-right: 1px solid var(--border);
+        }
+        .code-editor-linenums div { min-height: 21px; }
+        .code-editor-body { flex: 1; position: relative; overflow: hidden; }
+        .code-editor-body textarea {
+            position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0;
+            resize: none; border: none; border-radius: 0; outline: none;
+            background: transparent; color: transparent; caret-color: var(--text-primary);
+            font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 13px;
+            line-height: 21px; padding: 16px; tab-size: 4; z-index: 2; white-space: pre; overflow-wrap: normal; overflow: auto;
+        }
+        .code-editor-body .highlight-layer {
+            position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+            padding: 16px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace;
+            font-size: 13px; line-height: 21px; tab-size: 4; z-index: 1;
+            white-space: pre; overflow-wrap: normal; overflow: hidden; pointer-events: none;
+            background: var(--bg-primary); color: var(--text-primary);
+        }
+        /* XML 语法高亮颜色 */
+        .hl-tag { color: #569cd6; }
+        .hl-tagname { color: #569cd6; font-weight: bold; }
+        .hl-attr { color: #9cdcfe; }
+        .hl-val { color: #ce9178; }
+        .hl-comment { color: #6a9955; font-style: italic; }
+        .hl-string { color: #ce9178; }
+        .hl-symbol { color: #d4d4d4; }
+        .hl-text { color: var(--text-primary); }
+        /* 标签匹配高亮 */
+        .hl-match { background: rgba(255, 217, 61, 0.3); border-radius: 2px; }
+        /* 括号匹配高亮 */
+        .hl-bracket-match { background: rgba(0, 214, 143, 0.3); border-radius: 2px; }
+
+        /* ====== 隐藏页面 ====== */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* ====== 响应式 ====== */
+        @media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) {
+            .sidebar { width: 60px; padding: 16px 8px; }
+            .sidebar .logo-text, .sidebar .nav-section-title,
+            .sidebar .nav-item span:not(.nav-icon), .sidebar .badge, .sidebar-footer { display: none; }
+            .main-content { margin-left: 60px; padding: 16px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .games-table { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">🎮</div>
+            <div class="logo-text">
+                <h2 id="logoTitle">游戏管理器</h2>
+                <span id="logoSubtitle">应用管理面板 v2.0</span>
+            </div>
+        </div>
+        <nav>
+            <div class="nav-section">
+                <div class="nav-section-title" id="navMenuTitle">菜单</div>
+                <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard', this)">
+                    <span class="nav-icon">📊</span> <span class="nav-label" data-zh="仪表盘" data-en="Dashboard">仪表盘</span>
+                </div>
+                <div class="nav-item" data-page="games" onclick="switchPage('games', this)">
+                    <span class="nav-icon">🕹️</span> <span class="nav-label" data-zh="游戏列表" data-en="Game List">游戏列表</span>
+                    <span class="badge" id="runningBadge">0</span>
+                </div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title" id="navManageTitle">管理</div>
+                <div class="nav-item" data-page="files" onclick="switchPage('files', this)">
+                    <span class="nav-icon">📂</span> <span class="nav-label" data-zh="文件管理" data-en="File Manager">文件管理</span>
+                </div>
+                <div class="nav-item" data-page="configs" onclick="switchPage('configs', this)">
+                    <span class="nav-icon">🔧</span> <span class="nav-label" data-zh="配置管理" data-en="Configs">配置管理</span>
+                </div>
+                <div class="nav-item" data-page="mods" onclick="switchPage('mods', this)">
+                    <span class="nav-icon">📦</span> <span class="nav-label" data-zh="Mod管理" data-en="Mod Manager">Mod管理</span>
+                </div>
+                <div class="nav-item" data-page="settings" onclick="switchPage('settings', this)">
+                    <span class="nav-icon">⚙️</span> <span class="nav-label" data-zh="系统设置" data-en="Settings">系统设置</span>
+                </div>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="system-stats" id="sidebarStats">
+                <div class="stat-row"><span>系统</span><span>加载中...</span></div>
+                <div class="stat-row"><span>CPU</span><span>--</span></div>
+                <div class="stat-row"><span>内存</span><span>--</span></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- ====== 仪表盘页 ====== -->
+        <div class="page active" id="page-dashboard">
+            <div class="top-bar">
+                <h1 class="page-title" id="dashboardTitle" data-zh="游戏仪表盘" data-en="Game Dashboard">游戏仪表盘</h1>
+                <div class="top-actions">
+                    <button class="btn btn-outline" onclick="batchAction('start')">▶ <span data-zh="全部启动" data-en="Start All">全部启动</span></button>
+                    <button class="btn btn-outline" onclick="batchAction('stop')">⏹ <span data-zh="全部停止" data-en="Stop All">全部停止</span></button>
+                    <button class="btn btn-primary" onclick="openAddModal()">+ <span data-zh="添加游戏" data-en="Add Game">添加游戏</span></button>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-header"><div class="stat-card-icon purple">🕹️</div></div>
+                    <div class="stat-card-value" id="statTotal">0</div>
+                    <div class="stat-card-label" data-zh="游戏总数" data-en="Total Games">游戏总数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header"><div class="stat-card-icon green">✅</div></div>
+                    <div class="stat-card-value" id="statRunning">0</div>
+                    <div class="stat-card-label" data-zh="运行中" data-en="Running">运行中</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header"><div class="stat-card-icon blue">💻</div></div>
+                    <div class="stat-card-value" id="statCpu">0%</div>
+                    <div class="stat-card-label" data-zh="CPU 使用率" data-en="CPU Usage">CPU 使用率</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header"><div class="stat-card-icon yellow">🧠</div></div>
+                    <div class="stat-card-value" id="statMem">0 MB</div>
+                    <div class="stat-card-label" data-zh="内存使用量" data-en="Memory Usage">内存使用量</div>
+                </div>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="search-input" placeholder="🔍  搜索游戏..." id="searchInput" oninput="renderGames()">
+                <button class="filter-tag active" data-filter="all" onclick="setFilter('all', this)" data-zh="全部" data-en="All">全部</button>
+                <button class="filter-tag" data-filter="running" onclick="setFilter('running', this)" data-zh="运行中" data-en="Running">运行中</button>
+                <button class="filter-tag" data-filter="stopped" onclick="setFilter('stopped', this)" data-zh="已停止" data-en="Stopped">已停止</button>
+                <button class="filter-tag" data-filter="Sandbox" onclick="setFilter('Sandbox', this)">Sandbox</button>
+                <button class="filter-tag" data-filter="FPS" onclick="setFilter('FPS', this)">FPS</button>
+                <button class="filter-tag" data-filter="Survival" onclick="setFilter('Survival', this)">Survival</button>
+                <button class="filter-tag" data-filter="Roleplay" onclick="setFilter('Roleplay', this)">Roleplay</button>
+            </div>
+            <table class="games-table">
+                <thead>
+                    <tr>
+                        <th style="width:40px;"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
+                        <th data-zh="游戏" data-en="Game">游戏</th>
+                        <th data-zh="分类" data-en="Category">分类</th>
+                        <th data-zh="状态" data-en="Status">状态</th>
+                        <th>CPU</th>
+                        <th data-zh="内存" data-en="Memory">内存</th>
+                        <th data-zh="运行时长" data-en="Uptime">运行时长</th>
+                        <th data-zh="操作" data-en="Actions">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="gamesTableBody">
+                    <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:40px;">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ====== 文件管理页 ====== -->
+        <div class="page" id="page-files">
+            <div class="top-bar">
+                <h1 class="page-title" data-zh="文件管理" data-en="File Manager">文件管理</h1>
+                <div class="top-actions">
+                    <select id="fmPageGameSelect" onchange="fmPageSelectGame(this.value)" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-size:14px;outline:none;min-width:250px;">
+                        <option value="">-- 选择游戏 --</option>
+                    </select>
+                </div>
+            </div>
+            <div id="fmPageContainer" style="display:none;">
+                <div style="display:flex;gap:16px;height:70vh;min-height:500px;">
+                    <!-- 左侧：文件树 -->
+                    <div style="width:320px;min-width:240px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;">
+                        <div style="padding:8px 12px;border-bottom:1px solid var(--border);display:flex;gap:4px;flex-shrink:0;align-items:center;flex-wrap:wrap;">
+                            <button class="btn btn-outline btn-xs" onclick="fmPageGoUp()" title="返回上级">⬆</button>
+                            <button class="btn btn-outline btn-xs" onclick="fmPageNewFile()" title="新建文件">📄+</button>
+                            <button class="btn btn-outline btn-xs" onclick="fmPageNewDir()" title="新建文件夹">📁+</button>
+                            <button class="btn btn-outline btn-xs" style="color:var(--danger);" onclick="fmPageDeleteSelected()" title="删除选中">🗑</button>
+                            <button class="btn btn-outline btn-xs" style="color:var(--warning);" onclick="fmPageUndoFile()" title="撤销修改（从.bak恢复）">↩️</button>
+                            <button class="btn btn-outline btn-xs" onclick="fmPageDownloadFile()" title="下载选中文件">⬇️</button>
+                            <button class="btn btn-outline btn-xs" style="color:var(--accent);" onclick="document.getElementById('fmPageUploadInput').click()" title="上传文件">⬆️</button>
+                            <input type="file" id="fmPageUploadInput" style="display:none;" onchange="fmPageUploadFile(this)" />
+                            <button class="btn btn-outline btn-xs" onclick="fmPageRefresh()" title="刷新">🔄</button>
+                            <span style="flex:1;min-width:20px;"></span>
+                            <span id="fmPageBreadcrumb" style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">/</span>
+                        </div>
+                        <div id="fmPageFileTree" style="flex:1;overflow-y:auto;padding:4px 0;font-size:13px;font-family:monospace;">
+                            <div style="color:var(--text-muted);padding:12px;text-align:center;">选择游戏后加载...</div>
+                        </div>
+                    </div>
+                    <!-- 右侧：编辑器 -->
+                    <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span id="fmPageCurrentFile" style="font-size:14px;color:var(--text-secondary);font-family:monospace;">未选择文件</span>
+                                <span id="fmPageFileSize" style="font-size:11px;color:var(--text-muted);"></span>
+                            </div>
+                            <button class="btn btn-success btn-xs" id="fmPageSaveBtn" onclick="fmPageSaveFile()" disabled>💾 保存</button>
+                        </div>
+                        <div class="code-editor-container">
+                            <div class="code-editor-linenums" id="fmPageLineNums"><div></div></div>
+                            <div class="code-editor-body">
+                                <textarea id="fmPageEditor" placeholder="选择一个文件进行编辑..." onscroll="syncEditorScroll('fmPage')" oninput="updateEditorHighlight('fmPage')" onkeyup="updateEditorHighlight('fmPage')" onmouseup="updateEditorHighlight('fmPage')"></textarea>
+                                <pre class="highlight-layer" id="fmPageHighlight"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="fmPageNoGame" style="text-align:center;color:var(--text-muted);padding:60px;">
+                <div style="font-size:48px;margin-bottom:16px;">📂</div>
+                <div style="font-size:16px;" data-zh="请先在上方选择一个游戏，然后可以浏览和编辑该游戏的所有配置文件。" data-en="Please select a game above to browse and edit its configuration files.">请先在上方选择一个游戏，然后可以浏览和编辑该游戏的所有配置文件。</div>
+            </div>
+        </div>
+
+        <!-- ====== 设置页 ====== -->
+        <div class="page" id="page-settings">
+            <div class="top-bar">
+                <h1 class="page-title" data-zh="系统设置" data-en="System Settings">系统设置</h1>
+            </div>
+
+            <div class="settings-section">
+                <h3 data-zh="语言 / Language" data-en="Language / 语言">语言 / Language</h3>
+                <p data-zh="选择面板显示语言" data-en="Select panel display language">选择面板显示语言</p>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label" data-zh="界面语言" data-en="Interface Language">界面语言</div>
+                        <div class="setting-desc" data-zh="切换中文 / English" data-en="Switch Chinese / English">切换中文 / English</div>
+                    </div>
+                    <div class="setting-control">
+                        <select id="langSelect" onchange="changeLanguage(this.value)" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-size:13px;outline:none;">
+                            <option value="zh">中文</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3 data-zh="Steam 账号设置" data-en="Steam Account Settings">Steam 账号设置</h3>
+                <p data-zh="部分游戏服务端不允许匿名下载（如 ARK、DayZ 等），需要登录 Steam 账号。请在此填写您的 Steam 凭据，下载时会自动使用。" data-en="Some game servers do not allow anonymous downloads (e.g. ARK, DayZ). Please provide your Steam credentials here for authenticated downloads.">部分游戏服务端不允许匿名下载（如 ARK、DayZ 等），需要登录 Steam 账号。请在此填写您的 Steam 凭据，下载时会自动使用。</p>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label" data-zh="Steam 用户名" data-en="Steam Username">Steam 用户名</div>
+                        <div class="setting-desc" data-zh="用于非匿名下载" data-en="For non-anonymous downloads">用于非匿名下载</div>
+                    </div>
+                    <div class="setting-control">
+                        <input type="text" id="steamUserInput" placeholder="your_steam_username">
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label" data-zh="Steam 密码" data-en="Steam Password">Steam 密码</div>
+                        <div class="setting-desc" data-zh="仅保存在服务器本地" data-en="Stored locally on server only">仅保存在服务器本地</div>
+                    </div>
+                    <div class="setting-control">
+                        <input type="password" id="steamPassInput" placeholder="••••••••">
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label" data-zh="SteamCMD 状态" data-en="SteamCMD Status">SteamCMD 状态</div>
+                        <div class="setting-desc" id="steamcmdStatus" data-zh="检查中..." data-en="Checking...">检查中...</div>
+                    </div>
+                    <div class="setting-control">
+                        <button class="btn btn-outline btn-sm" onclick="checkSteamCMD()" data-zh="检查安装" data-en="Check">检查安装</button>
+                        <button class="btn btn-info btn-sm" onclick="installDeps()" data-zh="安装依赖" data-en="Install Deps">安装依赖</button>
+                    </div>
+                </div>
+                <div style="margin-top:16px;">
+                    <button class="btn btn-primary" onclick="saveSettings()" data-zh="💾 保存设置" data-en="💾 Save Settings">💾 保存设置</button>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3 data-zh="关于" data-en="About">关于</h3>
+                <p>Game Manager Panel v2.0 — <span data-zh="一站式游戏服务器管理面板" data-en="All-in-one game server management panel">一站式游戏服务器管理面板</span></p>
+                <p style="color:var(--text-muted);" data-zh="支持 SteamCMD 自动下载、配置文件在线编辑、进程监控、崩溃自动重启等功能。" data-en="Supports SteamCMD auto-download, online config editing, process monitoring, auto-restart on crash, and more.">支持 SteamCMD 自动下载、配置文件在线编辑、进程监控、崩溃自动重启等功能。</p>
+            </div>
+        </div>
+
+        <!-- ====== 配置管理页 ====== -->
+        <div class="page" id="page-configs">
+            <div class="top-bar">
+                <h1 class="page-title" data-zh="配置管理" data-en="Config Manager">配置管理</h1>
+                <div class="top-actions">
+                    <button class="btn btn-outline" onclick="configMgrRefresh()" data-zh="🔄 刷新" data-en="🔄 Refresh">🔄 刷新</button>
+                </div>
+            </div>
+            <div style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                <span style="color:var(--text-secondary);font-size:13px;" data-zh="选择游戏：" data-en="Select Game:">选择游戏：</span>
+                <select id="configGameSelect" onchange="configMgrLoadConfigs()" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-size:13px;outline:none;min-width:200px;">
+                    <option value="" data-zh="-- 选择游戏 --" data-en="-- Select Game --">-- 选择游戏 --</option>
+                </select>
+                <span id="configMissionDir" style="color:var(--text-muted);font-size:12px;margin-left:12px;"></span>
+            </div>
+            <div id="configsContainer">
+                <div style="text-align:center;padding:60px;color:var(--text-muted);" data-zh="请先选择一个游戏，然后加载其配置文件" data-en="Please select a game first to load its configs">请先选择一个游戏，然后加载其配置文件</div>
+            </div>
+        </div>
+
+        <!-- ====== Mod管理页 ====== -->
+        <div class="page" id="page-mods">
+            <div class="top-bar">
+                <h1 class="page-title" data-zh="Mod 管理" data-en="Mod Manager">Mod 管理</h1>
+                <div class="top-actions">
+                    <button class="btn btn-outline" onclick="modMgrRefresh()" data-zh="🔄 刷新" data-en="🔄 Refresh">🔄 刷新</button>
+                </div>
+            </div>
+            <div style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                <span style="color:var(--text-secondary);font-size:13px;" data-zh="选择游戏：" data-en="Select Game:">选择游戏：</span>
+                <select id="modGameSelect" onchange="modMgrLoadMods()" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-size:13px;outline:none;min-width:200px;">
+                    <option value="" data-zh="-- 选择游戏 --" data-en="-- Select Game --">-- 选择游戏 --</option>
+                </select>
+            </div>
+            <!-- 下载区域 -->
+            <div class="settings-section" style="margin-bottom:16px;">
+                <h3 data-zh="📥 下载 Mod" data-en="📥 Download Mod">📥 下载 Mod</h3>
+                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;">
+                    <input type="text" id="modDownloadInput" placeholder="输入Mod ID或英文名（如 1559212036 或 CF）" 
+                        style="flex:1;min-width:250px;padding:10px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);font-size:13px;outline:none;">
+                    <button class="btn btn-primary" onclick="modMgrDownload()" id="modDownloadBtn" data-zh="⬇️ 开始下载" data-en="⬇️ Download">⬇️ 开始下载</button>
+                </div>
+                <div id="modDownloadStatus" style="margin-top:8px;font-size:12px;color:var(--text-muted);"></div>
+            </div>
+            <!-- Mod 列表 -->
+            <div id="modsContainer">
+                <div style="text-align:center;padding:60px;color:var(--text-muted);" data-zh="请先选择一个游戏" data-en="Please select a game first">请先选择一个游戏</div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 添加/编辑游戏模态框 -->
+    <div class="modal-overlay" id="gameModal">
+        <div class="modal">
+            <h3 id="modalTitle" data-zh="添加新游戏" data-en="Add New Game">添加新游戏</h3>
+            <div class="form-group" id="presetGroup">
+                <label data-zh="从预设模板选择（可选）" data-en="Select from Preset (optional)">从预设模板选择（可选）</label>
+                <select id="gamePreset" onchange="applyPreset()" style="background:var(--bg-hover);">
+                    <option value="" data-zh="-- 手动填写 --" data-en="-- Manual --">-- 手动填写 --</option>
+                </select>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" id="presetDescription"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-zh="游戏名称" data-en="Game Name">游戏名称</label>
+                    <input type="text" id="gameName" placeholder="例如: Minecraft 服务器">
+                </div>
+                <div class="form-group">
+                    <label data-zh="图标 (Emoji)" data-en="Icon (Emoji)">图标 (Emoji)</label>
+                    <input type="text" id="gameIcon" placeholder="🎮" maxlength="2">
+                </div>
+            </div>
+            <div class="form-group">
+                <label data-zh="可执行文件路径" data-en="Executable Path">可执行文件路径</label>
+                <input type="text" id="gameExePath" placeholder="例如: /usr/bin/java 或 /opt/game/server.sh">
+            </div>
+            <div class="form-group">
+                <label data-zh="工作目录" data-en="Working Directory">工作目录</label>
+                <input type="text" id="gameWorkDir" placeholder="例如: /opt/minecraft">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-zh="启动参数" data-en="Launch Arguments">启动参数</label>
+                    <input type="text" id="gameArgs" placeholder="例如: -Xmx2G -jar server.jar nogui">
+                </div>
+                <div class="form-group">
+                    <label data-zh="分类" data-en="Category">分类</label>
+                    <select id="gameCategory">
+                        <option value="Uncategorized" data-zh="未分类" data-en="Uncategorized">未分类</option>
+                        <option value="Sandbox" data-zh="沙盒" data-en="Sandbox">沙盒</option>
+                        <option value="FPS" data-zh="射击" data-en="FPS">射击</option>
+                        <option value="Survival" data-zh="生存" data-en="Survival">生存</option>
+                        <option value="Roleplay" data-zh="角色扮演" data-en="Roleplay">角色扮演</option>
+                        <option value="Strategy" data-zh="策略" data-en="Strategy">策略</option>
+                        <option value="MMO" data-zh="大型多人在线" data-en="MMO">大型多人在线</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:12px;">
+                <label style="margin-bottom:0;" data-zh="崩溃自动重启" data-en="Auto Restart on Crash">崩溃自动重启</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="gameAutoRestart">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <input type="hidden" id="editGameId" value="">
+            <input type="hidden" id="gameSteamAppId" value="">
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal()" data-zh="取消" data-en="Cancel">取消</button>
+                <button class="btn btn-primary" onclick="saveGame()" data-zh="保存游戏" data-en="Save Game">保存游戏</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 文件管理器模态框 -->
+    <div class="modal-overlay" id="configModal">
+        <div class="modal large" style="width:95vw;max-width:1400px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                <h3 id="configModalTitle" style="margin:0;" data-zh="文件管理器" data-en="File Manager">文件管理器</h3>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span id="fmWorkDir" style="font-size:11px;color:var(--text-muted);font-family:monospace;"></span>
+                    <button class="btn btn-outline btn-xs" onclick="fmRefresh()">🔄 <span data-zh="刷新" data-en="Refresh">刷新</span></button>
+                </div>
+            </div>
+            <div style="display:flex;gap:16px;height:65vh;min-height:450px;">
+                <!-- 左侧：文件树 -->
+                <div style="width:300px;min-width:220px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;flex-direction:column;overflow:hidden;">
+                    <div style="padding:8px 12px;border-bottom:1px solid var(--border);display:flex;gap:4px;flex-shrink:0;align-items:center;flex-wrap:wrap;">
+                        <button class="btn btn-outline btn-xs" onclick="fmGoUp()" title="返回上级" data-zh="⬆" data-en="⬆">⬆</button>
+                        <button class="btn btn-outline btn-xs" onclick="fmNewFile()" title="新建文件" data-zh="📄+" data-en="📄+">📄+</button>
+                        <button class="btn btn-outline btn-xs" onclick="fmNewDir()" title="新建文件夹" data-zh="📁+" data-en="📁+">📁+</button>
+                        <button class="btn btn-outline btn-xs" style="color:var(--danger);" onclick="fmDeleteSelected()" title="删除选中" data-zh="🗑" data-en="🗑">🗑</button>
+                        <button class="btn btn-outline btn-xs" style="color:var(--warning);" onclick="fmUndoFile()" title="撤销修改（从.bak恢复）" data-zh="↩️" data-en="↩️">↩️</button>
+                        <button class="btn btn-outline btn-xs" onclick="fmDownloadFile()" title="下载选中文件" data-zh="⬇️" data-en="⬇️">⬇️</button>
+                        <button class="btn btn-outline btn-xs" style="color:var(--accent);" onclick="document.getElementById('fmUploadInput').click()" title="上传文件" data-zh="⬆️" data-en="⬆️">⬆️</button>
+                        <input type="file" id="fmUploadInput" style="display:none;" onchange="fmUploadFile(this)" />
+                        <span style="flex:1;min-width:20px;"></span>
+                        <span id="fmBreadcrumb" style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;">/</span>
+                    </div>
+                    <div id="fmFileTree" style="flex:1;overflow-y:auto;padding:4px 0;font-size:13px;font-family:monospace;">
+                        <div style="color:var(--text-muted);padding:12px;text-align:center;">加载中...</div>
+                    </div>
+                </div>
+                <!-- 右侧：编辑器 -->
+                <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span id="fmCurrentFile" style="font-size:13px;color:var(--text-secondary);font-family:monospace;">未选择文件</span>
+                            <span id="fmFileSize" style="font-size:11px;color:var(--text-muted);"></span>
+                        </div>
+                        <button class="btn btn-success btn-xs" id="fmSaveBtn" onclick="fmSaveFile()" disabled data-zh="💾 保存" data-en="💾 Save">💾 保存</button>
+                    </div>
+                    <div class="code-editor-container">
+                        <div class="code-editor-linenums" id="fmModalLineNums"><div></div></div>
+                        <div class="code-editor-body">
+                            <textarea id="configContent" placeholder="选择一个文件进行编辑..." onscroll="syncEditorScroll('fmModal')" oninput="updateEditorHighlight('fmModal')" onkeyup="updateEditorHighlight('fmModal')" onmouseup="updateEditorHighlight('fmModal')"></textarea>
+                            <pre class="highlight-layer" id="fmModalHighlight"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <input type="hidden" id="configGameId" value="">
+            <div class="modal-actions" style="margin-top:12px;">
+                <button class="btn btn-outline" onclick="closeConfigModal()" data-zh="关闭" data-en="Close">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 安装日志模态框 -->
+    <div class="modal-overlay" id="logModal">
+        <div class="modal large">
+            <h3 id="logModalTitle" data-zh="安装日志" data-en="Installation Log">安装日志</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                <span id="logStatus" style="font-size:13px;color:var(--info);" data-zh="⏳ 运行中..." data-en="⏳ Running...">⏳ 运行中...</span>
+                <button class="btn btn-outline btn-sm" onclick="closeLogModal()" data-zh="关闭" data-en="Close">关闭</button>
+            </div>
+            <div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;max-height:55vh;overflow-y:auto;font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;" id="logContent">
+                <span style="color:var(--text-muted);">等待日志...</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:12px;">
+                <label class="toggle-switch" style="width:36px;height:18px;">
+                    <input type="checkbox" id="logAutoScroll" checked>
+                    <span class="toggle-slider" style="border-radius:18px;"></span>
+                </label>
+                <span style="font-size:12px;color:var(--text-muted);" data-zh="自动滚动" data-en="Auto-scroll">自动滚动</span>
+            </div>
+            <div class="modal-actions" style="margin-top:12px;">
+                <button class="btn btn-outline btn-sm" onclick="clearLog()" data-zh="清空日志" data-en="Clear Log">清空日志</button>
+                <button class="btn btn-outline btn-sm" onclick="copyLog()" data-zh="复制日志" data-en="Copy Log">复制日志</button>
+            </div>
+            <div id="stdinArea" style="display:none;margin-top:12px;padding:10px;background:var(--bg-primary);border:2px solid var(--warning);border-radius:var(--radius-sm);">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:13px;color:var(--warning);white-space:nowrap;" data-zh="⚠️ 需要输入：" data-en="⚠️ Input needed:">⚠️ 需要输入：</span>
+                    <input type="text" id="stdinInput" style="flex:1;padding:6px 10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-family:monospace;font-size:13px;" placeholder="输入 Steam Guard 验证码..." data-zh-placeholder="输入 Steam Guard 验证码..." data-en-placeholder="Enter Steam Guard code...">
+                    <button class="btn btn-primary btn-sm" onclick="sendStdin()" data-zh="发送" data-en="Send" style="white-space:nowrap;">发送</button>
+                </div>
+                <div id="stdinHint" style="font-size:11px;color:var(--text-muted);margin-top:6px;" data-zh="输入验证码后按回车或点击发送" data-en="Press Enter or click Send after typing">输入验证码后按回车或点击发送</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 配置管理编辑模态框 -->
+    <div class="modal-overlay" id="cfgEditModal">
+        <div class="modal large" style="width:95vw;max-width:1000px;">
+            <div id="cfgEditContent"></div>
+        </div>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div class="confirm-overlay" id="confirmDialog">
+        <div class="confirm-box">
+            <h4 id="confirmTitle" data-zh="确认操作" data-en="Confirm Action">确认操作</h4>
+            <p id="confirmMsg" data-zh="确定要执行此操作吗？" data-en="Are you sure?">确定要执行此操作吗？</p>
+            <div class="confirm-actions">
+                <button class="btn btn-outline" onclick="closeConfirm()" data-zh="取消" data-en="Cancel">取消</button>
+                <button class="btn btn-danger" id="confirmBtn" onclick="executeConfirm()" data-zh="确认" data-en="Confirm">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ==================== 国际化 ====================
+        let currentLang = 'zh';
+        const i18n = {
+            zh: {
+                logoTitle: '游戏管理器', logoSub: '应用管理面板 v2.0',
+                navMenu: '菜单', navManage: '管理',
+                dashboard: '仪表盘', gameList: '游戏列表', settings: '系统设置',
+                dashboardTitle: '游戏仪表盘', startAll: '全部启动', stopAll: '全部停止',
+                addGame: '添加游戏', totalGames: '游戏总数', running: '运行中',
+                cpuUsage: 'CPU 使用率', memUsage: '内存使用量',
+                all: '全部', stopped: '已停止',
+                game: '游戏', category: '分类', status: '状态', memory: '内存',
+                uptime: '运行时长', actions: '操作',
+                runningStatus: '运行中', stoppedStatus: '已停止', restartingStatus: '重启中',
+                downloadingStatus: '下载中...', downloadingProgress: '正在下载服务器文件...',
+                notFound: '未找到游戏。点击"添加游戏"开始吧！',
+                addGameTitle: '添加新游戏', editGameTitle: '编辑游戏',
+                manualOption: '-- 手动填写 --',
+                presetLabel: '从预设模板选择（可选）',
+                gameName: '游戏名称', iconLabel: '图标 (Emoji)',
+                exePath: '可执行文件路径', workDir: '工作目录',
+                args: '启动参数', autoRestart: '崩溃自动重启',
+                cancel: '取消', saveGame: '保存游戏',
+                gameAdded: '游戏已添加！', gameUpdated: '游戏已更新！',
+                gameStarted: '游戏已启动！', gameStopped: '游戏已停止！',
+                gameDeleted: '游戏已删除！', restarting: '正在重启游戏...',
+                requiredFields: '游戏名称和可执行文件路径为必填项！',
+                networkError: '网络错误',
+                confirmTitle: '确认操作', confirmMsg: '确定要执行此操作吗？',
+                confirm: '确认',
+                stopGameTitle: '停止游戏', stopGameMsg: '确定要停止此游戏吗？',
+                deleteGameTitle: '删除游戏', deleteGameMsg: '确定要永久删除此游戏吗？此操作不可撤销。',
+                downloadGameTitle: '下载服务器文件',
+                downloadGameMsg: '确定要下载此游戏的服务器文件吗？将使用 SteamCMD 进行下载。',
+                batchStart: '批量启动', batchStop: '批量停止',
+                batchStartMsg: '个游戏吗？', batchStopMsg: '个游戏吗？',
+                batchStartDone: '批量启动完成！', batchStopDone: '批量停止完成！',
+                noGames: '没有可操作的游戏',
+                downloadStart: '开始下载服务器文件...', downloadComplete: '下载完成！',
+                downloadFailed: '下载失败，请查看日志。',
+                noAppId: '此游戏没有关联的 Steam AppID，无法自动下载。请手动安装游戏文件。',
+                configEditor: '配置文件编辑器', filePath: '文件路径',
+                newFile: '新建文件', existingConfigs: '已有配置文件',
+                fileContent: '文件内容', close: '关闭', saveConfig: '保存配置文件',
+                configSaved: '配置文件已保存！', configLoadError: '读取配置文件失败',
+                langSection: '语言 / Language', langDesc: '选择面板显示语言',
+                langLabel: '界面语言', langSwitch: '切换中文 / English',
+                steamSection: 'Steam 账号设置',
+                steamDesc: '部分游戏服务端不允许匿名下载（如 ARK、DayZ 等），需要登录 Steam 账号。请在此填写您的 Steam 凭据，下载时会自动使用。',
+                steamUser: 'Steam 用户名', steamUserDesc: '用于非匿名下载',
+                steamPass: 'Steam 密码', steamPassDesc: '仅保存在服务器本地',
+                steamcmdStatus: 'SteamCMD 状态', checking: '检查中...',
+                checkInstall: '检查安装', installDeps: '安装依赖',
+                saveSettings: '保存设置', settingsSaved: '设置已保存！',
+                about: '关于', aboutDesc: '一站式游戏服务器管理面板',
+                aboutDetail: '支持 SteamCMD 自动下载、配置文件在线编辑、进程监控、崩溃自动重启等功能。',
+                steamcmdInstalled: '已安装', steamcmdNotInstalled: '未安装',
+                depsInstalling: '正在安装依赖...',
+                fileManager: '文件管理', fileManagerDesc: '浏览和编辑游戏服务器的所有配置文件',
+                selectGame: '选择游戏', noFileSelected: '未选择文件',
+                emptyDir: '目录为空', loadingFiles: '加载中...',
+                newFilePrompt: '输入新文件名 (如: server.cfg):', newDirPrompt: '输入新文件夹名:',
+                deleteConfirm: '删除确认', deleteMsg: '确定要删除',
+                created: '已创建', deleted: '已删除',
+                selectFileFirst: '请先在左侧选择文件或文件夹',
+                refresh: '刷新',
+            },
+            en: {
+                logoTitle: 'Game Manager', logoSub: 'App Panel v2.0',
+                navMenu: 'MENU', navManage: 'MANAGE',
+                dashboard: 'Dashboard', gameList: 'Game List', settings: 'Settings',
+                dashboardTitle: 'Game Dashboard', startAll: 'Start All', stopAll: 'Stop All',
+                addGame: 'Add Game', totalGames: 'Total Games', running: 'Running',
+                cpuUsage: 'CPU Usage', memUsage: 'Memory Usage',
+                all: 'All', stopped: 'Stopped',
+                game: 'Game', category: 'Category', status: 'Status', memory: 'Memory',
+                uptime: 'Uptime', actions: 'Actions',
+                runningStatus: 'Running', stoppedStatus: 'Stopped', restartingStatus: 'Restarting',
+                downloadingStatus: 'Downloading...', downloadingProgress: 'Downloading server files...',
+                notFound: 'No games found. Click "Add Game" to get started!',
+                addGameTitle: 'Add New Game', editGameTitle: 'Edit Game',
+                manualOption: '-- Manual --',
+                presetLabel: 'Select from Preset (optional)',
+                gameName: 'Game Name', iconLabel: 'Icon (Emoji)',
+                exePath: 'Executable Path', workDir: 'Working Directory',
+                args: 'Launch Arguments', autoRestart: 'Auto Restart on Crash',
+                cancel: 'Cancel', saveGame: 'Save Game',
+                gameAdded: 'Game added!', gameUpdated: 'Game updated!',
+                gameStarted: 'Game started!', gameStopped: 'Game stopped!',
+                gameDeleted: 'Game deleted!', restarting: 'Restarting game...',
+                requiredFields: 'Game name and executable path are required!',
+                networkError: 'Network error',
+                confirmTitle: 'Confirm Action', confirmMsg: 'Are you sure?',
+                confirm: 'Confirm',
+                stopGameTitle: 'Stop Game', stopGameMsg: 'Are you sure you want to stop this game?',
+                deleteGameTitle: 'Delete Game', deleteGameMsg: 'Are you sure you want to permanently delete this game? This cannot be undone.',
+                downloadGameTitle: 'Download Server Files',
+                downloadGameMsg: 'Are you sure you want to download this game server? SteamCMD will be used.',
+                batchStart: 'Batch Start', batchStop: 'Batch Stop',
+                batchStartMsg: ' games?', batchStopMsg: ' games?',
+                batchStartDone: 'Batch start completed!', batchStopDone: 'Batch stop completed!',
+                noGames: 'No games to operate',
+                downloadStart: 'Starting server download...', downloadComplete: 'Download completed!',
+                downloadFailed: 'Download failed. Check logs.',
+                noAppId: 'This game has no Steam AppID and cannot be auto-downloaded. Please install files manually.',
+                configEditor: 'Config Editor', filePath: 'File Path',
+                newFile: 'New File', existingConfigs: 'Existing Configs',
+                fileContent: 'File Content', close: 'Close', saveConfig: 'Save Config',
+                configSaved: 'Config saved!', configLoadError: 'Failed to load config',
+                langSection: 'Language / 语言', langDesc: 'Select panel display language',
+                langLabel: 'Interface Language', langSwitch: 'Switch Chinese / English',
+                steamSection: 'Steam Account Settings',
+                steamDesc: 'Some game servers do not allow anonymous downloads (e.g. ARK, DayZ). Please provide your Steam credentials here.',
+                steamUser: 'Steam Username', steamUserDesc: 'For non-anonymous downloads',
+                steamPass: 'Steam Password', steamPassDesc: 'Stored locally on server only',
+                steamcmdStatus: 'SteamCMD Status', checking: 'Checking...',
+                checkInstall: 'Check', installDeps: 'Install Deps',
+                saveSettings: 'Save Settings', settingsSaved: 'Settings saved!',
+                about: 'About', aboutDesc: 'All-in-one game server management panel',
+                aboutDetail: 'Supports SteamCMD auto-download, online config editing, process monitoring, auto-restart on crash, and more.',
+                steamcmdInstalled: 'Installed', steamcmdNotInstalled: 'Not installed',
+                depsInstalling: 'Installing dependencies...',
+                fileManager: 'File Manager', fileManagerDesc: 'Browse and edit all game server configuration files',
+                selectGame: 'Select Game', noFileSelected: 'No file selected',
+                emptyDir: 'Empty directory', loadingFiles: 'Loading...',
+                newFilePrompt: 'Enter new file name (e.g. server.cfg):', newDirPrompt: 'Enter new folder name:',
+                deleteConfirm: 'Confirm Delete', deleteMsg: 'Are you sure to delete',
+                created: 'created', deleted: 'Deleted',
+                selectFileFirst: 'Please select a file or folder first',
+                refresh: 'Refresh',
+            }
+        };
+
+        function t(key) {
+            return i18n[currentLang]?.[key] || i18n.zh[key] || key;
+        }
+
+        function applyAllTranslations() {
+            // 更新 data-zh/data-en 元素
+            document.querySelectorAll('[data-zh][data-en]').forEach(el => {
+                if (el.tagName === 'INPUT' && el.type === 'text') {
+                    el.placeholder = currentLang === 'zh' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+                } else if (el.tagName === 'OPTION') {
+                    el.textContent = currentLang === 'zh' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+                } else if (el.tagName === 'TEXTAREA') {
+                    // skip
+                } else {
+                    // Only update if has both attributes
+                    const zh = el.getAttribute('data-zh');
+                    const en = el.getAttribute('data-en');
+                    if (zh && en && !el.querySelector('[data-zh]')) {
+                        el.textContent = currentLang === 'zh' ? zh : en;
+                    }
+                }
+            });
+            // 重新渲染
+            if (games.length > 0) renderGames();
+            if (document.getElementById('page-settings').classList.contains('active')) renderSettingsPage();
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            applyAllTranslations();
+        }
+
+        // ==================== 状态管理 ====================
+        let games = [];
+        let currentFilter = 'all';
+        let selectedGames = new Set();
+        let confirmCallback = null;
+        let presets = [];
+        let currentConfigGameId = null;
+
+        // ==================== 工具函数 ====================
+        function formatUptime(seconds) {
+            if (!seconds || seconds <= 0) return '--';
+            const d = Math.floor(seconds / 86400);
+            const h = Math.floor((seconds % 86400) / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            if (d > 0) return `${d}d ${h}h`;
+            if (h > 0) return `${h}h ${m}m`;
+            if (m > 0) return `${m}m ${s}s`;
+            return `${s}s`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== 确认对话框 ====================
+        function showConfirm(title, msg, callback) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMsg').textContent = msg;
+            document.getElementById('confirmDialog').classList.add('active');
+            confirmCallback = callback;
+        }
+        function closeConfirm() {
+            document.getElementById('confirmDialog').classList.remove('active');
+            confirmCallback = null;
+        }
+        function executeConfirm() {
+            if (confirmCallback) confirmCallback();
+            closeConfirm();
+        }
+
+        // ==================== 预设模板 ====================
+        async function loadPresets() {
+            try {
+                const res = await fetch('/api/presets');
+                presets = await res.json();
+                populatePresetDropdown();
+            } catch (e) {
+                console.error('Failed to load presets:', e);
+            }
+        }
+
+        function populatePresetDropdown() {
+            const select = document.getElementById('gamePreset');
+            select.innerHTML = `<option value="">${t('manualOption')}</option>`;
+            const categories = {};
+            presets.forEach(p => {
+                const cat = p.category || 'Uncategorized';
+                if (!categories[cat]) categories[cat] = [];
+                categories[cat].push(p);
+            });
+            const catNames = {
+                'Sandbox': '🏖️ ' + (currentLang === 'zh' ? '沙盒类' : 'Sandbox'),
+                'FPS': '🎯 ' + (currentLang === 'zh' ? '射击类' : 'FPS'),
+                'Survival': '🪓 ' + (currentLang === 'zh' ? '生存类' : 'Survival'),
+                'Roleplay': '🎭 ' + (currentLang === 'zh' ? '角色扮演类' : 'Roleplay'),
+                'Strategy': '🧠 ' + (currentLang === 'zh' ? '策略类' : 'Strategy'),
+                'Uncategorized': '📦 ' + (currentLang === 'zh' ? '其他' : 'Other')
+            };
+            for (const [cat, items] of Object.entries(categories)) {
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = catNames[cat] || cat;
+                items.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = presets.indexOf(p);
+                    option.textContent = `${p.icon || ''} ${p.name}`;
+                    optgroup.appendChild(option);
+                });
+                select.appendChild(optgroup);
+            }
+        }
+
+        function applyPreset() {
+            const idx = parseInt(document.getElementById('gamePreset').value);
+            const descEl = document.getElementById('presetDescription');
+            if (isNaN(idx) || !presets[idx]) {
+                descEl.textContent = '';
+                return;
+            }
+            const preset = presets[idx];
+            document.getElementById('gameName').value = preset.name;
+            document.getElementById('gameIcon').value = preset.icon || '🎮';
+            document.getElementById('gameExePath').value = preset.exePath || '';
+            document.getElementById('gameWorkDir').value = preset.workDir || '/opt';
+            document.getElementById('gameArgs').value = preset.args || '';
+            document.getElementById('gameCategory').value = preset.category || 'Uncategorized';
+            document.getElementById('gameSteamAppId').value = preset.steamAppId || '';
+            descEl.textContent = '📝 ' + (preset.description || '');
+        }
+
+        // ==================== 模态框 ====================
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = t('addGameTitle');
+            document.getElementById('editGameId').value = '';
+            document.getElementById('gamePreset').value = '';
+            document.getElementById('presetDescription').textContent = '';
+            document.getElementById('presetGroup').style.display = '';
+            document.getElementById('gameName').value = '';
+            document.getElementById('gameIcon').value = '';
+            document.getElementById('gameExePath').value = '';
+            document.getElementById('gameWorkDir').value = '/opt';
+            document.getElementById('gameArgs').value = '';
+            document.getElementById('gameCategory').value = 'Uncategorized';
+            document.getElementById('gameAutoRestart').checked = false;
+            document.getElementById('gameSteamAppId').value = '';
+            document.getElementById('gameModal').classList.add('active');
+            if (presets.length === 0) loadPresets();
+        }
+
+        function openEditModal(game) {
+            document.getElementById('modalTitle').textContent = t('editGameTitle');
+            document.getElementById('editGameId').value = game.id;
+            document.getElementById('gamePreset').value = '';
+            document.getElementById('presetDescription').textContent = '';
+            document.getElementById('presetGroup').style.display = 'none';
+            document.getElementById('gameName').value = game.name;
+            document.getElementById('gameIcon').value = game.icon;
+            document.getElementById('gameExePath').value = game.exePath;
+            document.getElementById('gameWorkDir').value = game.workDir || '/opt';
+            document.getElementById('gameArgs').value = game.args;
+            document.getElementById('gameCategory').value = game.category;
+            document.getElementById('gameAutoRestart').checked = game.autoRestart;
+            document.getElementById('gameSteamAppId').value = game.steamAppId || '';
+            document.getElementById('gameModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('gameModal').classList.remove('active');
+        }
+
+        async function saveGame() {
+            const editId = document.getElementById('editGameId').value;
+            const data = {
+                name: document.getElementById('gameName').value,
+                icon: document.getElementById('gameIcon').value || '🎮',
+                exePath: document.getElementById('gameExePath').value,
+                workDir: document.getElementById('gameWorkDir').value || '/opt',
+                args: document.getElementById('gameArgs').value,
+                category: document.getElementById('gameCategory').value,
+                autoRestart: document.getElementById('gameAutoRestart').checked,
+                steamAppId: document.getElementById('gameSteamAppId').value || null
+            };
+            if (!data.name || !data.exePath) {
+                showToast(t('requiredFields'), 'error');
+                return;
+            }
+            try {
+                let res;
+                if (editId) {
+                    res = await fetch(`/api/games/${editId}`, {
+                        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+                    });
+                } else {
+                    res = await fetch('/api/games', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+                    });
+                }
+                if (res.ok) {
+                    showToast(editId ? t('gameUpdated') : t('gameAdded'), 'success');
+                    closeModal();
+                    await loadGames();
+                } else {
+                    const err = await res.json();
+                    showToast(err.error || '操作失败', 'error');
+                }
+            } catch (e) {
+                showToast(t('networkError') + ': ' + e.message, 'error');
+            }
+        }
+
+        // ==================== 文件管理器（模态框版） ====================
+        let fmSelectedPath = '';
+        let fmCurrentDir = '';
+        let fmFileTreeData = [];
+        let fmExpandedDirs = {};  // 展开的文件夹路径集合
+
+        async function openConfigEditor(gameId) {
+            currentConfigGameId = gameId;
+            document.getElementById('configGameId').value = gameId;
+            fmSelectedPath = '';
+            fmCurrentDir = '';
+            fmExpandedDirs = {};
+            document.getElementById('fmCurrentFile').textContent = currentLang === 'zh' ? '未选择文件' : 'No file selected';
+            document.getElementById('fmFileSize').textContent = '';
+            document.getElementById('configContent').value = '';
+            document.getElementById('fmSaveBtn').disabled = true;
+            document.getElementById('fmBreadcrumb').textContent = '/';
+            document.getElementById('configModal').classList.add('active');
+            await fmLoadTree();
+        }
+
+        async function fmLoadTree() {
+            const gameId = currentConfigGameId;
+            if (!gameId) return;
+            try {
+                // 始终只取当前层（depth=0），不递归
+                const url = `/api/games/${gameId}/files` + (fmCurrentDir ? `?dir=${encodeURIComponent(fmCurrentDir)}&depth=0` : '?depth=0');
+                const res = await fetch(url);
+                const data = await res.json();
+                fmFileTreeData = data.tree || [];
+                document.getElementById('fmWorkDir').textContent = data.workDir || '';
+                fmRenderTree();
+                fmUpdateBreadcrumb();
+            } catch (e) {
+                document.getElementById('fmFileTree').innerHTML = '<div style="color:var(--danger);padding:12px;text-align:center;">加载失败</div>';
+            }
+        }
+
+        // 按需加载子目录（双击展开文件夹时调用）
+        async function fmLoadChildren(dirPath) {
+            const gameId = currentConfigGameId;
+            if (!gameId) return [];
+            try {
+                const url = `/api/games/${gameId}/files?dir=${encodeURIComponent(dirPath)}&depth=0`;
+                const res = await fetch(url);
+                const data = await res.json();
+                return data.tree || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function fmUpdateBreadcrumb() {
+            const bc = document.getElementById('fmBreadcrumb');
+            if (!fmCurrentDir) {
+                bc.innerHTML = '<span style="color:var(--text-muted);">/</span>';
+                bc.title = 'Root';
+                return;
+            }
+            const parts = fmCurrentDir.split('/');
+            bc.innerHTML = '<span style="color:var(--accent);cursor:pointer;" onclick="fmNavTo(\'\')">/</span>' +
+                parts.map((p, i) => {
+                    const sub = parts.slice(0, i + 1).join('/');
+                    return '/' + '<span style="color:var(--accent);cursor:pointer;" onclick="fmNavTo(\'' + sub.replace(/'/g, "\\'") + '\')">' + fmEscapeHtml(p) + '</span>';
+                }).join('');
+            bc.title = fmCurrentDir;
+        }
+
+        function fmNavTo(dir) {
+            fmCurrentDir = dir;
+            fmSelectedPath = '';
+            fmExpandedDirs = {};
+            document.getElementById('fmCurrentFile').textContent = currentLang === 'zh' ? '未选择文件' : 'No file selected';
+            document.getElementById('fmFileSize').textContent = '';
+            document.getElementById('configContent').value = '';
+            document.getElementById('fmSaveBtn').disabled = true;
+            fmLoadTree();
+        }
+
+        // 返回上级目录
+        function fmGoUp() {
+            if (!fmCurrentDir) return;
+            const parts = fmCurrentDir.split('/');
+            parts.pop();
+            fmNavTo(parts.join('/'));
+        }
+
+        function fmRenderTree() {
+            const container = document.getElementById('fmFileTree');
+            if (!fmFileTreeData || fmFileTreeData.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-muted);padding:12px;text-align:center;">' + (currentLang === 'zh' ? '目录为空' : 'Empty directory') + '</div>';
+                return;
+            }
+            let html = '';
+            fmFileTreeData.forEach(entry => {
+                html += fmRenderEntry(entry, 0);
+            });
+            container.innerHTML = html;
+        }
+
+        function fmRenderEntry(entry, depth) {
+            const isSelected = fmSelectedPath === entry.path;
+            const isExpanded = fmExpandedDirs[entry.path];
+            const indent = depth * 16;
+            const icon = entry.isDir ? (isExpanded ? '📂' : '📁') : fmFileIcon(entry.name);
+            const rowStyle = isSelected ? 'background:var(--accent);color:#fff;' : '';
+            const sizeStr = entry.isDir ? '' : fmFormatSize(entry.size);
+
+            let html = `<div class="fm-tree-entry" style="padding-left:${12 + indent}px;${rowStyle}" 
+                data-path="${fmEscapeHtml(entry.path)}" data-isdir="${entry.isDir}"
+                ondblclick="${entry.isDir ? 'fmToggleDir(this,\'' + entry.path.replace(/'/g, "\\'") + '\')' : 'fmOpenFile(\'' + entry.path.replace(/'/g, "\\'") + '\'); fmSelectEntry(this)'}"
+                onclick="fmSelectEntry(this, '${entry.path.replace(/'/g, "\\'")}', ${entry.isDir})">
+                <span>${icon}</span>
+                <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${fmEscapeHtml(entry.name)}">${fmEscapeHtml(entry.name)}</span>
+                <span style="font-size:10px;color:var(--text-muted);">${sizeStr}</span>
+            </div>`;
+
+            // 如果是展开的文件夹且有子项
+            if (entry.isDir && isExpanded && entry.children) {
+                entry.children.forEach(child => {
+                    html += fmRenderEntry(child, depth + 1);
+                });
+            }
+
+            return html;
+        }
+
+        function fmSelectEntry(el, path, isDir) {
+            // 高亮选中行
+            document.querySelectorAll('#fmFileTree .fm-tree-entry').forEach(e => e.style.background = '');
+            el.style.background = 'var(--accent)';
+            el.style.color = '#fff';
+
+            if (!isDir) {
+                fmSelectedPath = path;
+                fmOpenFile(path);
+            } else {
+                fmSelectedPath = path;
+                document.getElementById('fmCurrentFile').textContent = path + '/';
+                document.getElementById('fmFileSize').textContent = '';
+                document.getElementById('configContent').value = '';
+                document.getElementById('fmSaveBtn').disabled = true;
+            }
+        }
+
+        async function fmToggleDir(el, dirPath) {
+            if (fmExpandedDirs[dirPath]) {
+                // 收起
+                delete fmExpandedDirs[dirPath];
+                fmRenderTree();
+                return;
+            }
+            // 展开：先找到树中的条目，加载其子目录
+            const entry = fmFindEntry(fmFileTreeData, dirPath);
+            if (entry && entry.isDir) {
+                if (!entry.children) {
+                    // 按需加载
+                    const children = await fmLoadChildren(dirPath);
+                    entry.children = children;
+                }
+                fmExpandedDirs[dirPath] = true;
+                fmRenderTree();
+            }
+        }
+
+        function fmFindEntry(tree, path) {
+            for (const entry of tree) {
+                if (entry.path === path) return entry;
+                if (entry.children) {
+                    const found = fmFindEntry(entry.children, path);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        async function fmOpenFile(path) {
+            const gameId = currentConfigGameId;
+            if (!gameId) return;
+            try {
+                const res = await fetch(`/api/games/${gameId}/files/read`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById('configContent').value = data.content || '';
+                    document.getElementById('fmCurrentFile').textContent = data.relPath || path;
+                    document.getElementById('fmFileSize').textContent = fmFormatSize(data.size);
+                    document.getElementById('fmSaveBtn').disabled = false;
+                    updateEditorHighlight('fmModal');
+                } else {
+                    showToast(data.error || (currentLang === 'zh' ? '读取失败' : 'Read failed'), 'error');
+                }
+            } catch (e) {
+                showToast(currentLang === 'zh' ? '读取文件失败' : 'Failed to read file', 'error');
+            }
+        }
+
+        async function fmSaveFile() {
+            const gameId = currentConfigGameId;
+            if (!gameId || !fmSelectedPath) return;
+            const content = document.getElementById('configContent').value;
+            try {
+                const res = await fetch(`/api/games/${gameId}/files/save`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: fmSelectedPath, content })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    showToast(t('configSaved'), 'success');
+                    document.getElementById('fmFileSize').textContent = fmFormatSize(data.size);
+                } else {
+                    const err = await res.json();
+                    showToast(err.error || (currentLang === 'zh' ? '保存失败' : 'Save failed'), 'error');
+                }
+            } catch (e) {
+                showToast(t('networkError') + ': ' + e.message, 'error');
+            }
+        }
+
+        // ==================== 代码编辑器高亮引擎 ====================
+        const editorIds = {
+            'fmPage': { textarea: 'fmPageEditor', highlight: 'fmPageHighlight', linenums: 'fmPageLineNums' },
+            'fmModal': { textarea: 'configContent', highlight: 'fmModalHighlight', linenums: 'fmModalLineNums' }
+        };
+
+        // Tab 键插入制表符
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab' && (e.target.id === 'fmPageEditor' || e.target.id === 'configContent')) {
+                e.preventDefault();
+                const ta = e.target;
+                const start = ta.selectionStart;
+                const end = ta.selectionEnd;
+                const before = ta.value.substring(0, start);
+                const after = ta.value.substring(end);
+                if (e.shiftKey) {
+                    // Shift+Tab: 减少缩进
+                    const lineStart = before.lastIndexOf('\n') + 1;
+                    const line = ta.value.substring(lineStart, start);
+                    const spaces = line.match(/^(\t| {1,4})/);
+                    if (spaces) {
+                        ta.value = before.substring(0, lineStart) + line.substring(spaces[0].length) + ta.value.substring(start);
+                        ta.selectionStart = ta.selectionEnd = start - spaces[0].length;
+                    }
+                } else {
+                    ta.value = before + '\t' + after;
+                    ta.selectionStart = ta.selectionEnd = start + 1;
+                }
+                ta.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+
+        function xmlHighlight(code) {
+            // 转义 HTML 特殊字符
+            const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            let out = '';
+            let i = 0;
+            while (i < code.length) {
+                // 注释 <!-- -->
+                if (code.substr(i, 4) === '<!--') {
+                    let end = code.indexOf('-->', i + 4);
+                    if (end === -1) end = code.length;
+                    else end += 3;
+                    out += '<span class="hl-comment">' + esc(code.slice(i, end)) + '</span>';
+                    i = end;
+                    continue;
+                }
+                // CDATA
+                if (code.substr(i, 9) === '<![CDATA[') {
+                    let end = code.indexOf(']]>', i + 9);
+                    if (end === -1) end = code.length;
+                    else end += 3;
+                    out += '<span class="hl-comment">' + esc(code.slice(i, end)) + '</span>';
+                    i = end;
+                    continue;
+                }
+                // 标签 <...>
+                if (code[i] === '<') {
+                    let end = code.indexOf('>', i + 1);
+                    if (end === -1) { out += esc(code[i]); i++; continue; }
+                    let tagContent = code.slice(i, end + 1);
+                    out += '<span class="hl-tag">&lt;</span>';
+                    let j = i + 1;
+                    // 标签名
+                    let nameMatch = tagContent.slice(1).match(/^(\/?[\w:.-]+)/);
+                    if (nameMatch) {
+                        let name = nameMatch[1];
+                        out += '<span class="hl-tagname">' + esc(name) + '</span>';
+                        j += name.length;
+                        // 属性
+                        let rest = tagContent.slice(1 + name.length, -1);
+                        let attrRe = /(\s+)([\w:.-]+)(\s*=\s*)(\"[^\"]*\"|'[^']*')/g;
+                        let lastIdx = 0;
+                        let m;
+                        while ((m = attrRe.exec(rest)) !== null) {
+                            out += esc(rest.slice(lastIdx, m.index));
+                            out += esc(m[1]);
+                            out += '<span class="hl-attr">' + esc(m[2]) + '</span>';
+                            out += esc(m[3]);
+                            out += '<span class="hl-val">' + esc(m[4]) + '</span>';
+                            lastIdx = m.index + m[0].length;
+                        }
+                        out += esc(rest.slice(lastIdx));
+                    } else {
+                        out += esc(tagContent.slice(1));
+                    }
+                    out += '<span class="hl-tag">&gt;</span>';
+                    i = end + 1;
+                    continue;
+                }
+                out += esc(code[i]);
+                i++;
+            }
+            return out;
+        }
+
+        function confHighlight(code) {
+            // 通用配置文件高亮（.cfg, .ini, .conf, .txt 等）
+            const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            let lines = code.split('\n');
+            return lines.map(line => {
+                if (/^\s*[#;]/.test(line)) return '<span class="hl-comment">' + esc(line) + '</span>';
+                if (/^\s*\/\//.test(line)) return '<span class="hl-comment">' + esc(line) + '</span>';
+                // key = value 格式
+                let m = line.match(/^(\s*)([\w.-]+)(\s*[=:]\s*)(.+)$/);
+                if (m) {
+                    return esc(m[1]) + '<span class="hl-attr">' + esc(m[2]) + '</span>' +
+                           esc(m[3]) + '<span class="hl-val">' + esc(m[4]) + '</span>';
+                }
+                // 字符串
+                return esc(line).replace(/(\"[^\"]*\"|'[^']*')/g, '<span class="hl-string">$1</span>');
+            }).join('\n');
+        }
+
+        function isXmlFile(filename) {
+            if (!filename) return false;
+            const ext = filename.split('.').pop().toLowerCase();
+            return ext === 'xml' || ext === 'html' || ext === 'htm' || ext === 'xhtml' || ext === 'svg';
+        }
+
+        function updateEditorHighlight(editorKey) {
+            const ids = editorIds[editorKey];
+            if (!ids) return;
+            const ta = document.getElementById(ids.textarea);
+            const hl = document.getElementById(ids.highlight);
+            const ln = document.getElementById(ids.linenums);
+            if (!ta || !hl) return;
+
+            const code = ta.value;
+            // 根据文件名选择高亮模式
+            let currentFile = '';
+            if (editorKey === 'fmPage') {
+                currentFile = document.getElementById('fmPageCurrentFile').textContent || '';
+            } else {
+                currentFile = document.getElementById('fmCurrentFile').textContent || '';
+            }
+            const isXml = isXmlFile(currentFile);
+
+            let highlighted;
+            if (isXml) {
+                highlighted = xmlHighlight(code);
+            } else {
+                highlighted = confHighlight(code);
+            }
+
+            // 标签匹配高亮（仅 XML 模式）
+            if (isXml) {
+                highlighted = applyTagMatchHighlight(ta, highlighted);
+            }
+
+            hl.innerHTML = highlighted || ' ';
+            // 同步行号
+            if (ln) {
+                const lines = code.split('\n');
+                let lnHtml = '';
+                for (let i = 0; i < lines.length; i++) {
+                    lnHtml += '<div>' + (i + 1) + '</div>';
+                }
+                if (lines.length === 0) lnHtml = '<div>1</div>';
+                ln.innerHTML = lnHtml;
+            }
+            // 同步滚动
+            syncEditorScroll(editorKey);
+        }
+
+        function syncEditorScroll(editorKey) {
+            const ids = editorIds[editorKey];
+            if (!ids) return;
+            const ta = document.getElementById(ids.textarea);
+            const hl = document.getElementById(ids.highlight);
+            const ln = document.getElementById(ids.linenums);
+            if (!ta || !hl) return;
+            hl.scrollTop = ta.scrollTop;
+            hl.scrollLeft = ta.scrollLeft;
+            if (ln) ln.scrollTop = ta.scrollTop;
+        }
+
+        function applyTagMatchHighlight(ta, highlighted) {
+            const code = ta.value;
+            const pos = ta.selectionStart;
+            // 查找光标所在标签
+            let tagInfo = findTagAtPos(code, pos);
+            if (!tagInfo) return highlighted;
+            // 查找匹配标签
+            let matchPos = findMatchingTag(code, tagInfo);
+            if (matchPos === null) return highlighted;
+
+            // 在高亮的 HTML 中插入高亮标记（简单方法：在对应位置包裹 span）
+            // 由于 XML 高亮已转义，这里用简化方法：在标签名前加标记
+            let result = highlighted;
+            // 在原标签位置加标记（通过查找 <span class="hl-tagname"> 序列）
+            let tagMark = '<span class="hl-match">';
+            let tagEnd = '</span>';
+
+            // 简单实现：统计到 tagInfo.start 为止有多少个 <span 来确定位置
+            // 这里用更简单的方式：在生成高亮时直接插入
+            // 重新生成带匹配标记的高亮
+            let marked = '';
+            let rawIdx = 0;
+            let i = 0;
+            const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            while (i < code.length) {
+                // 检查是否到了需要标记的标签位置
+                let markHere = (i === tagInfo.nameStart);
+                let markMatchHere = (matchPos !== null && i === matchPos);
+
+                if (markHere || markMatchHere) marked += tagMark;
+
+                if (code.substr(i, 4) === '<!--') {
+                    let end = code.indexOf('-->', i + 4);
+                    if (end === -1) end = code.length; else end += 3;
+                    marked += '<span class="hl-comment">' + esc(code.slice(i, end)) + '</span>';
+                    i = end;
+                } else if (code.substr(i, 9) === '<![CDATA[') {
+                    let end = code.indexOf(']]>', i + 9);
+                    if (end === -1) end = code.length; else end += 3;
+                    marked += '<span class="hl-comment">' + esc(code.slice(i, end)) + '</span>';
+                    i = end;
+                } else if (code[i] === '<') {
+                    let end = code.indexOf('>', i + 1);
+                    if (end === -1) { marked += esc(code[i]); i++; continue; }
+                    let tagContent = code.slice(i, end + 1);
+                    marked += '<span class="hl-tag">&lt;</span>';
+                    let j = i + 1;
+                    let nameMatch = tagContent.slice(1).match(/^(\/?[\w:.-]+)/);
+                    if (nameMatch) {
+                        let name = nameMatch[1];
+                        // 在标签名处标记匹配
+                        let nameStartInTag = i + 1;
+                        if (nameStartInTag === tagInfo.nameStart || nameStartInTag === matchPos) {
+                            marked += '<span class="hl-tagname hl-match">' + esc(name) + '</span>';
+                        } else {
+                            marked += '<span class="hl-tagname">' + esc(name) + '</span>';
+                        }
+                        j += name.length;
+                        let rest = tagContent.slice(1 + name.length, -1);
+                        let attrRe = /(\s+)([\w:.-]+)(\s*=\s*)(\"[^\"]*\"|'[^']*')/g;
+                        let lastIdx = 0, m;
+                        while ((m = attrRe.exec(rest)) !== null) {
+                            marked += esc(rest.slice(lastIdx, m.index));
+                            marked += esc(m[1]) + '<span class="hl-attr">' + esc(m[2]) + '</span>';
+                            marked += esc(m[3]) + '<span class="hl-val">' + esc(m[4]) + '</span>';
+                            lastIdx = m.index + m[0].length;
+                        }
+                        marked += esc(rest.slice(lastIdx));
+                    } else {
+                        marked += esc(tagContent.slice(1));
+                    }
+                    marked += '<span class="hl-tag">&gt;</span>';
+                    i = end + 1;
+                } else {
+                    marked += esc(code[i]);
+                    i++;
+                }
+
+                if ((markHere || markMatchHere) && i > (markHere ? tagInfo.nameStart : matchPos)) {
+                    marked += tagEnd;
+                }
+            }
+            return marked;
+        }
+
+        function findTagAtPos(code, pos) {
+            // 向左查找 '<'
+            let tagStart = -1;
+            for (let i = pos; i >= 0; i--) {
+                if (code[i] === '<') { tagStart = i; break; }
+                if (code[i] === '>') return null; // 不在标签内
+            }
+            if (tagStart === -1) return null;
+            // 向右查找 '>'
+            let tagEnd = code.indexOf('>', tagStart);
+            if (tagEnd === -1) return null;
+            if (pos > tagEnd) return null; // 光标在标签外
+            // 检查是否是注释
+            if (code.substr(tagStart, 4) === '<!--') return null;
+
+            let tagContent = code.slice(tagStart + 1, tagEnd);
+            let nameMatch = tagContent.match(/^\/?([\w:.-]+)/);
+            if (!nameMatch) return null;
+            let name = nameMatch[1];
+            let isClose = tagContent.startsWith('/');
+            let isSelfClose = tagContent.endsWith('/');
+
+            return {
+                name: name,
+                isClose: isClose,
+                isSelfClose: isSelfClose,
+                tagStart: tagStart,
+                tagEnd: tagEnd,
+                nameStart: tagStart + 1 + (isClose ? 1 : 0)
+            };
+        }
+
+        function findMatchingTag(code, tagInfo) {
+            if (tagInfo.isSelfClose) return null;
+            let name = tagInfo.name;
+            if (tagInfo.isClose) {
+                // 向前查找对应的开标签
+                let depth = 1;
+                let i = tagInfo.tagStart - 1;
+                let tagRe = new RegExp('<\\/?' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s>\/]', 'g');
+                // 用简单方法：从当前位置向前扫描
+                let tags = findAllTagsBefore(code, tagInfo.tagStart);
+                for (let t = tags.length - 1; t >= 0; t--) {
+                    let tag = tags[t];
+                    if (tag.name !== name) continue;
+                    if (tag.isClose) depth++;
+                    else if (!tag.isSelfClose) depth--;
+                    if (depth === 0) return tag.nameStart;
+                }
+            } else {
+                // 向后查找对应的闭标签
+                let depth = 1;
+                let tags = findAllTagsAfter(code, tagInfo.tagEnd + 1);
+                for (let t = 0; t < tags.length; t++) {
+                    let tag = tags[t];
+                    if (tag.name !== name) continue;
+                    if (!tag.isClose || tag.isSelfClose) depth++;
+                    else depth--;
+                    if (depth === 0) return tag.nameStart;
+                }
+            }
+            return null;
+        }
+
+        function findAllTagsBefore(code, endPos) {
+            let tags = [];
+            let re = /<(\/?)([\w:.-]+)([\s>\/])/g;
+            let m;
+            while ((m = re.exec(code)) !== null) {
+                if (m.index >= endPos) break;
+                tags.push({
+                    name: m[2],
+                    isClose: m[1] === '/',
+                    isSelfClose: m[3] === '/',
+                    tagStart: m.index,
+                    nameStart: m.index + 1 + (m[1] === '/' ? 1 : 0)
+                });
+            }
+            return tags;
+        }
+
+        function findAllTagsAfter(code, startPos) {
+            let tags = [];
+            let re = /<(\/?)([\w:.-]+)([\s>\/])/g;
+            re.lastIndex = startPos;
+            let m;
+            while ((m = re.exec(code)) !== null) {
+                tags.push({
+                    name: m[2],
+                    isClose: m[1] === '/',
+                    isSelfClose: m[3] === '/',
+                    tagStart: m.index,
+                    nameStart: m.index + 1 + (m[1] === '/' ? 1 : 0)
+                });
+            }
+            return tags;
+        }
+
+        function fmNewFile() {
+            const name = prompt(currentLang === 'zh' ? '输入新文件名 (如: server.cfg):' : 'Enter new file name (e.g. server.cfg):');
+            if (!name || !name.trim()) return;
+            fmCreateEntry(name.trim(), false);
+        }
+
+        function fmNewDir() {
+            const name = prompt(currentLang === 'zh' ? '输入新文件夹名:' : 'Enter new folder name:');
+            if (!name || !name.trim()) return;
+            fmCreateEntry(name.trim(), true);
+        }
+
+        async function fmCreateEntry(name, isDir) {
+            const gameId = currentConfigGameId;
+            if (!gameId) return;
+            const path = (fmCurrentDir ? fmCurrentDir + '/' : '') + name;
+            try {
+                const res = await fetch(`/api/games/${gameId}/files/create`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path, isDir, content: '' })
+                });
+                if (res.ok) {
+                    showToast((isDir ? '文件夹' : '文件') + (currentLang === 'zh' ? '已创建' : ' created'), 'success');
+                    await fmLoadTree();
+                } else {
+                    const err = await res.json();
+                    showToast(err.error || (currentLang === 'zh' ? '创建失败' : 'Create failed'), 'error');
+                }
+            } catch (e) {
+                showToast(t('networkError') + ': ' + e.message, 'error');
+            }
+        }
+
+        async function fmDeleteSelected() {
+            const path = fmSelectedPath;
+            if (!path) {
+                showToast(currentLang === 'zh' ? '请先在左侧选择文件或文件夹' : 'Please select a file or folder first', 'warning');
+                return;
+            }
+            const name = path.split('/').pop();
+            const msg = (currentLang === 'zh' ? '确定要删除 ' : 'Are you sure to delete ') + name + ' ?';
+            showConfirm(currentLang === 'zh' ? '删除确认' : 'Confirm Delete', msg, async () => {
+                const gameId = currentConfigGameId;
+                try {
+                    const res = await fetch(`/api/games/${gameId}/files/delete`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ path })
+                    });
+                    if (res.ok) {
+                        showToast(currentLang === 'zh' ? '已删除' : 'Deleted', 'success');
+                        fmSelectedPath = '';
+                        document.getElementById('fmCurrentFile').textContent = currentLang === 'zh' ? '未选择文件' : 'No file selected';
+                        document.getElementById('fmFileSize').textContent = '';
+                        document.getElementById('configContent').value = '';
+                        document.getElementById('fmSaveBtn').disabled = true;
+                        // 如果删除的是展开的文件夹，清除展开状态
+                        delete fmExpandedDirs[path];
+                        await fmLoadTree();
+                    } else {
+                        const err = await res.json();
+                        showToast(err.error || (currentLang === 'zh' ? '删除失败' : 'Delete failed'), 'error');
+                    }
+                } catch (e) {
+                    showToast(t('networkError'), 'error');
+                }
+            });
+        }
+
+        function fmRefresh() {
+            fmExpandedDirs = {};
+            fmLoadTree();
+        }
+
+        async function fmUndoFile() {
+            if (!fmSelectedPath) { showToast(currentLang === 'zh' ? '请先选择文件' : 'Please select a file first', 'warning'); return; }
+            const name = fmSelectedPath.split('/').pop();
+            showConfirm(currentLang === 'zh' ? '撤销确认' : 'Undo Confirm',
+                (currentLang === 'zh' ? '确定要从 .bak 备份恢复 ' : 'Restore ') + name + (currentLang === 'zh' ? ' 吗？当前内容将被覆盖。' : ' from .bak? Current content will be overwritten.'),
+                async () => {
+                    try {
+                        const res = await fetch(`/api/games/${currentConfigGameId}/files/undo`, {
+                            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({path: fmSelectedPath})
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            showToast(data.message || (currentLang === 'zh' ? '已恢复' : 'Restored'), 'success');
+                            fmOpenFile(fmSelectedPath);
+                        } else {
+                            const err = await res.json();
+                            showToast(err.error || (currentLang === 'zh' ? '撤销失败' : 'Undo failed'), 'error');
+                        }
+                    } catch (e) { showToast(t('networkError'), 'error'); }
+                });
+        }
+
+        function fmDownloadFile() {
+            if (!currentConfigGameId || !fmSelectedPath) {
+                showToast(currentLang === 'zh' ? '请先选择文件' : 'Please select a file first', 'warning'); return;
+            }
+            const url = `/api/games/${currentConfigGameId}/files/download?path=${encodeURIComponent(fmSelectedPath)}`;
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fmSelectedPath.split('/').pop();
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(currentLang === 'zh' ? '开始下载...' : 'Downloading...', 'info');
+        }
+
+        async function fmUploadFile(input) {
+            if (!currentConfigGameId) { showToast(currentLang === 'zh' ? '请先打开游戏' : 'Please open a game first', 'warning'); return; }
+            const file = input.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            if (fmCurrentDir) formData.append('dir', fmCurrentDir);
+            try {
+                const res = await fetch(`/api/games/${currentConfigGameId}/files/upload`, {
+                    method: 'POST', body: formData
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    showToast(data.message || (currentLang === 'zh' ? '上传成功' : 'Uploaded'), 'success');
+                    fmLoadTree();
+                } else {
+                    const err = await res.json();
+                    showToast(err.error || (currentLang === 'zh' ? '上传失败' : 'Upload failed'), 'error');
+                }
+            } catch (e) { showToast(t('networkError'), 'error'); }
+            input.value = '';
+        }
+
+        function fmFileIcon(name) {
+            const ext = name.split('.').pop().toLowerCase();
+            const map = {
+                'xml': '📋', 'cfg': '⚙️', 'conf': '⚙️', 'ini': '⚙️',
+                'json': '📦', 'toml': '📦', 'yaml': '📦', 'yml': '📦',
+                'txt': '📝', 'log': '📜', 'lua': '🔧', 'py': '🐍',
+                'sh': '💻', 'bat': '💻', 'properties': '📄',
+                'js': '📜', 'css': '🎨', 'html': '🌐'
+            };
+            return map[ext] || '📄';
+        }
+
+        function fmFormatSize(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function fmEscapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function closeConfigModal() {
+            document.getElementById('configModal').classList.remove('active');
+            currentConfigGameId = null;
+            fmSelectedPath = '';
+            fmCurrentDir = '';
+            fmExpandedDirs = {};
+        }
+
+        // ==================== 旧的配置文件编辑器函数（兼容） ====================
+        async function loadConfigFile(gameId, path) {
+            fmSelectedPath = path;
+            fmOpenFile(path);
+        }
+
+        function createNewConfig() {
+            fmNewFile();
+        }
+
+        async function saveConfigFile() {
+            fmSaveFile();
+        }
+
+        // ==================== 日志模态框 ====================
+        let logPollInterval = null;
+        let logOffset = 0;
+        let logTaskId = null;
+        let currentLogGameId = null;
+        let logMode = 'download'; // 'download' | 'game'
+
+        function openLogModal(taskId, title, gameId) {
+            logTaskId = taskId;
+            logOffset = 0;
+            currentLogGameId = gameId || null;
+            logMode = 'download';
+            document.getElementById('logModalTitle').textContent = title;
+            document.getElementById('logContent').innerHTML = '<span style="color:var(--text-muted);">等待日志...</span>';
+            document.getElementById('logStatus').textContent = '⏳ ' + (currentLang === 'zh' ? '运行中...' : 'Running...');
+            document.getElementById('logStatus').style.color = 'var(--info)';
+            document.getElementById('logModal').classList.add('active');
+            startLogPolling();
+        }
+
+        function openGameLogModal(gameId, title) {
+            logTaskId = 'game-log-' + gameId;
+            logOffset = 0;
+            currentLogGameId = gameId;
+            logMode = 'game';
+            document.getElementById('logModalTitle').textContent = title;
+            document.getElementById('logContent').innerHTML = '<span style="color:var(--text-muted);">等待日志...</span>';
+            document.getElementById('logStatus').textContent = '⏳ ' + (currentLang === 'zh' ? '运行中...' : 'Running...');
+            document.getElementById('logStatus').style.color = 'var(--info)';
+            document.getElementById('logModal').classList.add('active');
+            hideStdinArea();
+            startLogPolling();
+        }
+
+        function closeLogModal() {
+            document.getElementById('logModal').classList.remove('active');
+            stopLogPolling();
+            hideStdinArea();
+            logTaskId = null;
+            currentLogGameId = null;
+            logMode = 'download';
+            logOffset = 0;
+            // 关闭后刷新游戏列表
+            loadGames();
+        }
+
+        function showStdinArea() {
+            var area = document.getElementById('stdinArea');
+            if (area.style.display === 'block') return; // 已显示，不重复focus
+            area.style.display = 'block';
+            document.getElementById('stdinInput').focus();
+        }
+
+        function hideStdinArea() {
+            document.getElementById('stdinArea').style.display = 'none';
+            document.getElementById('stdinInput').value = '';
+        }
+
+        async function sendStdin() {
+            const input = document.getElementById('stdinInput');
+            const text = input.value.trim();
+            if (!text) return;
+            if (!logTaskId) {
+                showToast(currentLang === 'zh' ? '无活动任务' : 'No active task', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(`/api/tasks/${logTaskId}/stdin`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    input.value = '';
+                    hideStdinArea();
+                    showToast(data.message || (currentLang === 'zh' ? '已发送' : 'Sent'), 'success');
+                } else {
+                    showToast(data.error || (currentLang === 'zh' ? '发送失败' : 'Send failed'), 'error');
+                }
+            } catch (e) {
+                showToast(currentLang === 'zh' ? '网络错误' : 'Network error', 'error');
+            }
+        }
+
+        // stdin 输入框回车发送
+        document.addEventListener('DOMContentLoaded', function() {
+            const stdinInput = document.getElementById('stdinInput');
+            if (stdinInput) {
+                stdinInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        sendStdin();
+                    }
+                });
+            }
+        });
+
+        function startLogPolling() {
+            stopLogPolling();
+            logPollInterval = setInterval(pollLog, 1000);
+        }
+
+        function stopLogPolling() {
+            if (logPollInterval) {
+                clearInterval(logPollInterval);
+                logPollInterval = null;
+            }
+        }
+
+        async function pollLog() {
+            if (!logTaskId) return;
+
+            let url;
+            if (logMode === 'game') {
+                url = `/api/games/${currentLogGameId}/log?offset=${logOffset}`;
+            } else if (logTaskId === 'deps-install') {
+                url = `/api/install-deps/log?offset=${logOffset}`;
+            } else {
+                url = `/api/games/${currentLogGameId}/download/log?offset=${logOffset}`;
+            }
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                const logEl = document.getElementById('logContent');
+
+                if (data.lines && data.lines.length > 0) {
+                    // 首次有日志时清除占位文字
+                    if (logOffset === 0) {
+                        logEl.innerHTML = '';
+                    }
+                    // 追加新行
+                    for (const line of data.lines) {
+                        const lineEl = document.createElement('div');
+                        lineEl.textContent = line;
+                        // 高亮特殊行
+                        if (line.includes('✅') || line.includes('Success') || line.includes('successfully')) {
+                            lineEl.style.color = 'var(--success)';
+                        } else if (line.includes('❌') || line.includes('ERROR') || line.includes('FAILED') || line.includes('Error!')) {
+                            lineEl.style.color = 'var(--danger)';
+                        } else if (line.includes('⚠') || line.includes('WARNING') || line.includes('警告')) {
+                            lineEl.style.color = 'var(--warning)';
+                        } else if (line.includes('---') || line.includes('===')) {
+                            lineEl.style.color = 'var(--text-muted)';
+                        } else if (line.startsWith('[')) {
+                            lineEl.style.color = 'var(--info)';
+                        }
+                        logEl.appendChild(lineEl);
+                    }
+                    logOffset = data.offset;
+
+                    // 自动滚动
+                    if (document.getElementById('logAutoScroll').checked) {
+                        logEl.scrollTop = logEl.scrollHeight;
+                    }
+                } else if (data.finished && logOffset === 0) {
+                    // 进程已结束且没有任何日志内容
+                    logEl.innerHTML = '<span style="color:var(--text-muted);">' + (currentLang === 'zh' ? '无日志输出（进程可能立即退出了）' : 'No log output (process may have exited immediately)') + '</span>';
+                }
+
+                // 检查完成状态
+                if (logMode === 'game') {
+                    // 游戏日志模式：根据进程是否在运行来判断
+                    if (data.finished) {
+                        stopLogPolling();
+                        const statusEl = document.getElementById('logStatus');
+                        statusEl.innerHTML = '⏹ ' + (currentLang === 'zh' ? '进程已停止' : 'Process stopped');
+                        statusEl.style.color = 'var(--text-muted)';
+                        // 不再弹 toast，日志窗口内已显示状态
+                        setTimeout(loadGames, 500);
+                    }
+                } else if (data.finished) {
+                    stopLogPolling();
+                    hideStdinArea();
+                    const statusEl = document.getElementById('logStatus');
+                    if (data.exitCode === 0) {
+                        statusEl.innerHTML = '✅ ' + (currentLang === 'zh' ? '完成' : 'Completed');
+                        statusEl.style.color = 'var(--success)';
+                        showToast(currentLang === 'zh' ? '操作完成！' : 'Operation completed!', 'success');
+                    } else {
+                        statusEl.innerHTML = '❌ ' + (currentLang === 'zh' ? '失败' : 'Failed') + ' (exit: ' + data.exitCode + ')';
+                        statusEl.style.color = 'var(--danger)';
+                        showToast(currentLang === 'zh' ? '操作失败，请查看日志' : 'Operation failed, check log', 'error');
+                    }
+                    // 刷新游戏列表
+                    setTimeout(loadGames, 500);
+                }
+
+                // 显示/隐藏 stdin 输入区域（仅下载模式）
+                if (logMode !== 'game' && data.waitingInput) {
+                    showStdinArea();
+                }
+            } catch (e) {
+                // 静默处理网络错误
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('logContent').innerHTML = '';
+            logOffset = 0;
+        }
+
+        function copyLog() {
+            const logEl = document.getElementById('logContent');
+            const text = Array.from(logEl.children).map(el => el.textContent).join('\n');
+
+            if (!text.trim()) {
+                showToast(currentLang === 'zh' ? '日志为空' : 'Log is empty', 'warning');
+                return;
+            }
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(currentLang === 'zh' ? '日志已复制！(' + text.split('\n').length + ' 行)' : 'Log copied! (' + text.split('\n').length + ' lines)', 'success');
+                }).catch(() => {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '-9999px';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                var ok = document.execCommand('copy');
+                if (ok) {
+                    showToast(currentLang === 'zh' ? '日志已复制！(' + text.split('\n').length + ' 行)' : 'Log copied! (' + text.split('\n').length + ' lines)', 'success');
+                } else {
+                    showToast(currentLang === 'zh' ? '复制失败，请手动选择日志内容' : 'Copy failed, please select manually', 'error');
+                }
+            } catch (e) {
+                showToast(currentLang === 'zh' ? '复制失败：' + e.message : 'Copy failed: ' + e.message, 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ==================== 文件管理页面（独立页面） ====================
+        let fmPageGameId = null;
+        let fmPageSelectedPath = '';
+        let fmPageCurrentDir = '';
+        let fmPageTreeData = [];
+        let fmPageExpandedDirs = {};
+
+        function fmPageInit() {
+            const select = document.getElementById('fmPageGameSelect');
+            select.innerHTML = '<option value="">-- ' + (currentLang === 'zh' ? '选择游戏' : 'Select Game') + ' --</option>';
+            games.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.id;
+                opt.textContent = (g.icon || '🎮') + ' ' + g.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function fmPageSelectGame(gameId) {
+            if (!gameId) {
+                document.getElementById('fmPageContainer').style.display = 'none';
+                document.getElementById('fmPageNoGame').style.display = '';
+                return;
+            }
+            fmPageGameId = parseInt(gameId);
+            fmPageSelectedPath = '';
+            fmPageCurrentDir = '';
+            fmPageExpandedDirs = {};
+            document.getElementById('fmPageNoGame').style.display = 'none';
+            document.getElementById('fmPageContainer').style.display = '';
+            document.getElementById('fmPageCurrentFile').textContent = currentLang === 'zh' ? '未选择文件' : 'No file selected';
+            document.getElementById('fmPageFileSize').textContent = '';
+            document.getElementById('fmPageEditor').value = '';
+            document.getElementById('fmPageSaveBtn').disabled = true;
+            fmPageLoadTree();
+        }
+
+        async function fmPageLoadTree() {
+            if (!fmPageGameId) return;
+            try {
+                const url = `/api/games/${fmPageGameId}/files` + (fmPageCurrentDir ? `?dir=${encodeURIComponent(fmPageCurrentDir)}&depth=0` : '?depth=0');
+                const res = await fetch(url);
+                const data = await res.json();
+                fmPageTreeData = data.tree || [];
+                fmPageRenderTree();
+                fmPageUpdateBreadcrumb();
+            } catch (e) {
+                document.getElementById('fmPageFileTree').innerHTML = '<div style="color:var(--danger);padding:12px;">加载失败</div>';
+            }
+        }
+
+        async function fmPageLoadChildren(dirPath) {
+            if (!fmPageGameId) return [];
+            try {
+                const url = `/api/games/${fmPageGameId}/files?dir=${encodeURIComponent(dirPath)}&depth=0`;
+                const res = await fetch(url);
+                const data = await res.json();
+                return data.tree || [];
+            } catch (e) { return []; }
+        }
+
+        function fmPageUpdateBreadcrumb() {
+            const bc = document.getElementById('fmPageBreadcrumb');
+            if (!fmPageCurrentDir) { bc.innerHTML = '<span style="color:var(--text-muted);">/</span>'; return; }
+            const parts = fmPageCurrentDir.split('/');
+            bc.innerHTML = '<span style="color:var(--accent);cursor:pointer;" onclick="fmPageNavTo(\'\')">/</span>' +
+                parts.map((p, i) => '/' + '<span style="color:var(--accent);cursor:pointer;" onclick="fmPageNavTo(\'' + parts.slice(0,i+1).join('/').replace(/'/g,"\\'") + '\')">' + fmEscapeHtml(p) + '</span>').join('');
+        }
+
+        function fmPageNavTo(dir) {
+            fmPageCurrentDir = dir;
+            fmPageSelectedPath = '';
+            fmPageExpandedDirs = {};
+            document.getElementById('fmPageCurrentFile').textContent = currentLang === 'zh' ? '未选择文件' : 'No file selected';
+            document.getElementById('fmPageFileSize').textContent = '';
+            document.getElementById('fmPageEditor').value = '';
+            document.getElementById('fmPageSaveBtn').disabled = true;
+            fmPageLoadTree();
+        }
+
+        function fmPageGoUp() {
+            if (!fmPageCurrentDir) return;
+            const parts = fmPageCurrentDir.split('/');
+            parts.pop();
+            fmPageNavTo(parts.join('/'));
+        }
+
+        function fmPageRenderTree() {
+            const container = document.getElementById('fmPageFileTree');
+            if (!fmPageTreeData || fmPageTreeData.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-muted);padding:12px;text-align:center;">' + (currentLang === 'zh' ? '目录为空' : 'Empty') + '</div>';
+                return;
+            }
+            let html = '';
+            fmPageTreeData.forEach(entry => {
+                html += fmPageRenderEntry(entry, 0);
+            });
+            container.innerHTML = html;
+        }
+
+        function fmPageRenderEntry(entry, depth) {
+            const isSelected = fmPageSelectedPath === entry.path;
+            const isExpanded = fmPageExpandedDirs[entry.path];
+            const indent = depth * 16;
+            const icon = entry.isDir ? (isExpanded ? '📂' : '📁') : fmFileIcon(entry.name);
+            const rowStyle = isSelected ? 'background:var(--accent);color:#fff;' : '';
+            const sizeStr = entry.isDir ? '' : fmFormatSize(entry.size);
+
+            let html = `<div class="fm-tree-entry" style="padding-left:${12 + indent}px;${rowStyle}"
+                data-path="${fmEscapeHtml(entry.path)}" data-isdir="${entry.isDir}"
+                ondblclick="${entry.isDir ? 'fmPageToggleDir(this,\'' + entry.path.replace(/'/g, "\\'") + '\')' : 'fmPageOpenFile(\'' + entry.path.replace(/'/g, "\\'") + '\'); fmPageSelectEntry(this)'}"
+                onclick="fmPageSelectEntry(this, '${entry.path.replace(/'/g, "\\'")}', ${entry.isDir})">
+                <span>${icon}</span>
+                <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${fmEscapeHtml(entry.name)}">${fmEscapeHtml(entry.name)}</span>
+                <span style="font-size:10px;color:var(--text-muted);">${sizeStr}</span>
+            </div>`;
+
+            if (entry.isDir && isExpanded && entry.children) {
+                entry.children.forEach(child => {
+                    html += fmPageRenderEntry(child, depth + 1);
+                });
+            }
+
+            return html;
+        }
+
+        function fmPageSelectEntry(el, path, isDir) {
+            document.querySelectorAll('#fmPageFileTree .fm-tree-entry').forEach(e => e.style.background = '');
+            el.style.background = 'var(--accent)';
+            el.style.color = '#fff';
+
+            if (!isDir) {
+                fmPageSelectedPath = path;
+                fmPageOpenFile(path);
+            } else {
+                fmPageSelectedPath = path;
+                document.getElementById('fmPageCurrentFile').textContent = path + '/';
+                document.getElementById('fmPageFileSize').textContent = '';
+                document.getElementById('fmPageEditor').value = '';
+                document.getElementById('fmPageSaveBtn').disabled = true;
+            }
+        }
+
+        async function fmPageToggleDir(el, dirPath) {
+            if (fmPageExpandedDirs[dirPath]) {
+                delete fmPageExpandedDirs[dirPath];
+                fmPageRenderTree();
+                return;
+            }
+            const entry = fmFindEntry(fmPageTreeData, dirPath);
+            if (entry && entry.isDir) {
+                if (!entry.children) {
+                    const children = await fmPageLoadChildren(dirPath);
+                    entry.children = children;
+                }
+                fmPageExpandedDirs[dirPath] = true;
+                fmPageRenderTree();
+            }
+        }
+
+        async function fmPageOpenFile(path) {
+            if (!fmPageGameId) return;
+            try {
+                const res = await fetch(`/api/games/${fmPageGameId}/files/read`, {
+                    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({path})
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById('fmPageEditor').value = data.content || '';
+                    document.getElementById('fmPageCurrentFile').textContent = data.relPath || path;
+                    document.getElementById('fmPageFileSize').textContent = fmFormatSize(data.size);
+                    document.getElementById('fmPageSaveBtn').disabled = false;
+                    updateEditorHighlight('fmPage');
+                } else { showToast(data.error || 'Read failed', 'error'); }
+            } catch (e) { showToast('Failed to read', 'error'); }
+        }
+
+        async function fmPageSaveFile() {
+            if (!fmPageGameId || !fmPageSelectedPath) return;
+            const content = document.getElementById('fmPageEditor').value;
+            try {
+                const res = await fetch(`/api/games/${fmPageGameId}/files/save`, {
+                    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({path: fmPageSelectedPath, content})
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    showToast(t('configSaved'), 'success');
+                    document.getElementById('fmPageFileSize').textContent = fmFormatSize(data.size);
+                } else { const err = await res.json(); showToast(err.error || 'Save failed', 'error'); }
+            } catch (e) { showToast(t('networkError'), 'error'); }
+        }
+
+        function fmPageNewFile() {
+            const name = prompt(currentLang === 'zh' ? '输入新文件名:' : 'New file name:');
+            if (!name || !name.trim()) return;
+            fmPageCreate(name.trim(), false);
+        }
+        function fmPageNewDir() {
+            const name = prompt(currentLang === 'zh' ? '输入新文件夹名:' : 'New folder name:');
+            if (!name || !name.trim()) return;
+            fmPageCreate(name.trim(), true);
+        }
+        async function fmPageCreate(name, isDir) {
+            if (!fmPageGameId) return;
+            const path = (fmPageCurrentDir ? fmPageCurrentDir + '/' : '') + name;
+            try {
+                const res = await fetch(`/api/games/${fmPageGameId}/files/create`, {
+                    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({path, isDir, content: ''})
+                });
+                if (res.ok) { showToast((isDir?'文件夹':'文件')+' 已创建', 'success'); fmPageLoadTree(); }
+                else { const err = await res.json(); showToast(err.error || '创建失败', 'error'); }
+            } catch (e) { showToast(t('networkError'), 'error'); }
+        }
+        async function fmPageDeleteSelected() {
+            if (!fmPageSelectedPath) { showToast('请先选择文件或文件夹', 'warning'); return; }
+            const name = fmPageSelectedPath.split('/').pop();
+            showConfirm('删除确认', '确定要删除 ' + name + ' ?', async () => {
+                try {
+                    const res = await fetch(`/api/games/${fmPageGameId}/files/delete`, {
+                        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({path: fmPageSelectedPath})
+                    });
+                    if (res.ok) {
+                        showToast('已删除', 'success');
+                        delete fmPageExpandedDirs[fmPageSelectedPath];
+                        fmPageSelectedPath = '';
+                        document.getElementById('fmPageCurrentFile').textContent = '未选择文件';
+                        document.getElementById('fmPageFileSize').textContent = '';
+                        document.getElementById('fmPageEditor').value = '';
+                        document.getElementById('fmPageSaveBtn').disabled = true;
+                        fmPageLoadTree();
+                    } else { const err = await res.json(); showToast(err.error || '删除失败', 'error'); }
+                } catch (e) { showToast(t('networkError'), 'error'); }
+            });
+        }
+        function fmPageRefresh() {
+            fmPageExpandedDirs = {};
+            fmPageLoadTree();
+        }
+
+        async function fmPageUndoFile() {
+            if (!fmPageSelectedPath) { showToast(currentLang === 'zh' ? '请先选择文件' : 'Please select a file first', 'warning'); return; }
+            const name = fmPageSelectedPath.split('/').pop();
+            showConfirm(currentLang === 'zh' ? '撤销确认' : 'Undo Confirm',
+                (currentLang === 'zh' ? '确定要从 .bak 备份恢复 ' : 'Restore ') + name + (currentLang === 'zh' ? ' 吗？当前内容将被覆盖。' : ' from .bak? Current content will be overwritten.'),
+                async () => {
+                    try {
+                        const res = await fetch(`/api/games/${fmPageGameId}/files/undo`, {
+                            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({path: fmPageSelectedPath})
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            showToast(data.message || (currentLang === 'zh' ? '已恢复' : 'Restored'), 'success');
+                            fmPageOpenFile(fmPageSelectedPath);
+                        } else {
+                            const err = await res.json();
+                            showToast(err.error || (currentLang === 'zh' ? '撤销失败' : 'Undo failed'), 'error');
+                        }
+                    } catch (e) { showToast(t('networkError'), 'error'); }
+                });
+        }
+
+        function fmPageDownloadFile() {
+            if (!fmPageGameId || !fmPageSelectedPath) {
+                showToast(currentLang === 'zh' ? '请先选择文件' : 'Please select a file first', 'warning'); return;
+            }
+            const url = `/api/games/${fmPageGameId}/files/download?path=${encodeURIComponent(fmPageSelectedPath)}`;
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fmPageSelectedPath.split('/').pop();
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(currentLang === 'zh' ? '开始下载...' : 'Downloading...', 'info');
+        }
+
+        async function fmPageUploadFile(input) {
+            if (!fmPageGameId) { showToast(currentLang === 'zh' ? '请先选择游戏' : 'Please select a game first', 'warning'); return; }
+            const file = input.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            if (fmPageCurrentDir) formData.append('dir', fmPageCurrentDir);
+            try {
+                const res = await fetch(`/api/games/${fmPageGameId}/files/upload`, {
+                    method: 'POST', body: formData
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    showToast(data.message || (currentLang === 'zh' ? '上传成功' : 'Uploaded'), 'success');
+                    fmPageLoadTree();
+                } else {
+                    const err = await res.json();
+                    showToast(err.error || (currentLang === 'zh' ? '上传失败' : 'Upload failed'), 'error');
+                }
+            } catch (e) { showToast(t('networkError'), 'error'); }
+            input.value = '';
+        }
+
+        // ==================== 下载服务器文件 ====================
+        async function downloadGameServer(id) {
+            const game = getGameById(id);
+            if (!game) return;
+            showConfirm(t('downloadGameTitle'), t('downloadGameMsg'), async () => {
+                try {
+                    const res = await fetch(`/api/games/${id}/download`, { method: 'POST' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        // 自动打开日志窗口
+                        openLogModal(data.taskId, '📥 ' + game.name + ' - ' + (currentLang === 'zh' ? '下载日志' : 'Download Log'), id);
+                        await loadGames();
+                    } else {
+                        const err = await res.json();
+                        showToast(err.error || t('noAppId'), 'error');
+                    }
+                } catch (e) {
+                    showToast(t('networkError') + ': ' + e.message, 'error');
+                }
+            });
+        }
+
+        // ==================== 过滤 ====================
+        function setFilter(filter, el) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            renderGames();
+        }
+
+        function toggleSelectAll() {
+            const checked = document.getElementById('selectAll').checked;
+            document.querySelectorAll('.game-checkbox').forEach(cb => {
+                cb.checked = checked;
+                const id = parseInt(cb.dataset.id);
+                if (checked) selectedGames.add(id);
+                else selectedGames.delete(id);
+            });
+        }
+
+        // ==================== 操作 ====================
+        async function startGame(id) {
+            try {
+                const res = await fetch(`/api/games/${id}/start`, { method: 'POST' });
+                if (res.ok) {
+                    showToast(t('gameStarted'), 'success');
+                    await loadGames();
+                    // 自动打开启动日志窗口
+                    const game = getGameById(id);
+                    if (game) {
+                        openGameLogModal(id, '🚀 ' + game.name + ' - ' + (currentLang === 'zh' ? '运行日志' : 'Runtime Log'));
+                    }
+                }
+                else { const err = await res.json(); showToast(err.error || '启动失败', 'error'); }
+            } catch (e) { showToast('错误: ' + e.message, 'error'); }
+        }
+
+        async function stopGame(id) {
+            showConfirm(t('stopGameTitle'), t('stopGameMsg'), async () => {
+                try {
+                    const res = await fetch(`/api/games/${id}/stop`, { method: 'POST' });
+                    if (res.ok) { showToast(t('gameStopped'), 'info'); await loadGames(); }
+                    else { const err = await res.json(); showToast(err.error || '停止失败', 'error'); }
+                } catch (e) { showToast('错误: ' + e.message, 'error'); }
+            });
+        }
+
+        async function restartGame(id) {
+            try {
+                const res = await fetch(`/api/games/${id}/restart`, { method: 'POST' });
+                if (res.ok) { showToast(t('restarting'), 'info'); await loadGames(); }
+                else { const err = await res.json(); showToast(err.error || '重启失败', 'error'); }
+            } catch (e) { showToast('错误: ' + e.message, 'error'); }
+        }
+
+        async function deleteGame(id) {
+            showConfirm(t('deleteGameTitle'), t('deleteGameMsg'), async () => {
+                try {
+                    const res = await fetch(`/api/games/${id}`, { method: 'DELETE' });
+                    if (res.ok) { showToast(t('gameDeleted'), 'info'); await loadGames(); }
+                    else { const err = await res.json(); showToast(err.error || '删除失败', 'error'); }
+                } catch (e) { showToast('错误: ' + e.message, 'error'); }
+            });
+        }
+
+        async function batchAction(action) {
+            const ids = Array.from(selectedGames);
+            if (ids.length === 0) {
+                games.forEach(g => ids.push(g.id));
+            }
+            if (ids.length === 0) { showToast(t('noGames'), 'info'); return; }
+
+            const title = action === 'start' ? t('batchStart') : t('batchStop');
+            const msg = `${currentLang === 'zh' ? '确定要' : 'Are you sure to '}${action === 'start' ? (currentLang === 'zh' ? '启动' : 'start') : (currentLang === 'zh' ? '停止' : 'stop')} ${ids.length} ${action === 'start' ? t('batchStartMsg') : t('batchStopMsg')}`;
+
+            showConfirm(title, msg, async () => {
+                try {
+                    const res = await fetch('/api/games/batch', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action, ids })
+                    });
+                    if (res.ok) {
+                        showToast(action === 'start' ? t('batchStartDone') : t('batchStopDone'), 'success');
+                        selectedGames.clear();
+                        document.getElementById('selectAll').checked = false;
+                        await loadGames();
+                    }
+                } catch (e) { showToast('错误: ' + e.message, 'error'); }
+            });
+        }
+
+        // ==================== 渲染 ====================
+        function renderGames() {
+            const tbody = document.getElementById('gamesTableBody');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            let filtered = games;
+            if (search) {
+                filtered = filtered.filter(g =>
+                    g.name.toLowerCase().includes(search) ||
+                    g.category.toLowerCase().includes(search) ||
+                    (g.exePath && g.exePath.toLowerCase().includes(search))
+                );
+            }
+            if (currentFilter === 'running') {
+                filtered = filtered.filter(g => g.status === 'running');
+            } else if (currentFilter === 'stopped') {
+                filtered = filtered.filter(g => g.status === 'stopped');
+            } else if (currentFilter !== 'all') {
+                filtered = filtered.filter(g => g.category === currentFilter);
+            }
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:40px;">${t('notFound')}</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(game => {
+                const cpuPercent = game.cpu || 0;
+                const memMB = game.memory || 0;
+                const isRunning = game.status === 'running';
+                const isRestarting = game.status === 'restarting';
+                const isDownloading = game.downloading;
+                const checked = selectedGames.has(game.id) ? 'checked' : '';
+                const hasAppId = game.steamAppId && game.steamAppId !== 'None' && game.steamAppId !== null;
+                const exeExists = game.exePath && game.exePath.length > 0;
+
+                let statusClass = game.status;
+                let statusTextVal = statusText(game.status);
+                if (isDownloading) { statusClass = 'downloading'; statusTextVal = t('downloadingStatus'); }
+
+                let downloadHtml = '';
+                if (isDownloading) {
+                    downloadHtml = `<div class="download-progress"><div class="progress-text">⬇ ${t('downloadingProgress')}</div><div class="progress-bar"><div class="progress-fill"></div></div></div>`;
+                }
+
+                return `
+                <tr class="game-row" onclick="event.stopPropagation(); toggleGameCheck(${game.id})">
+                    <td onclick="event.stopPropagation();">
+                        <input type="checkbox" class="game-checkbox" data-id="${game.id}"
+                            ${checked} onchange="toggleGameSelect(${game.id}, this.checked)">
+                    </td>
+                    <td>
+                        <div class="game-info">
+                            <div class="game-icon">${game.icon || '🎮'}</div>
+                            <div>
+                                <div class="game-name">${escapeHtml(game.name)}</div>
+                                <div class="game-path">${escapeHtml(game.exePath || '')}</div>
+                                ${downloadHtml}
+                            </div>
+                        </div>
+                    </td>
+                    <td><span style="font-size:13px;color:var(--text-secondary);">${escapeHtml(game.category)}</span></td>
+                    <td>
+                        <span class="status-badge ${statusClass}">
+                            <span class="status-dot ${statusClass}"></span>
+                            ${statusTextVal}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:3px;">${cpuPercent}%</div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill cpu" style="width:${Math.min(cpuPercent, 100)}%"></div></div>
+                    </td>
+                    <td>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:3px;">${memMB} MB</div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill mem" style="width:${Math.min(memMB / 10, 100)}%"></div></div>
+                    </td>
+                    <td style="font-size:12px;color:var(--text-muted);">${formatUptime(game.uptime)}</td>
+                    <td>
+                        <div class="action-btns" onclick="event.stopPropagation();">
+                            ${!isRunning && !isRestarting && !isDownloading ?
+                                `<button class="btn btn-success btn-xs" onclick="startGame(${game.id})">▶ ${currentLang === 'zh' ? '启动' : 'Start'}</button>` : ''}
+                            ${isRunning ?
+                                `<button class="btn btn-info btn-xs" onclick="openGameLogModal(${game.id}, '🚀 ${escapeHtml(game.name)} - ${currentLang === 'zh' ? '运行日志' : 'Runtime Log'}')">📋 ${currentLang === 'zh' ? '日志' : 'Log'}</button>
+                                 <button class="btn btn-warning btn-xs" onclick="restartGame(${game.id})">↻ ${currentLang === 'zh' ? '重启' : 'Restart'}</button>
+                                 <button class="btn btn-danger btn-xs" onclick="stopGame(${game.id})">⏹ ${currentLang === 'zh' ? '停止' : 'Stop'}</button>` : ''}
+                            ${isRestarting ?
+                                `<button class="btn btn-xs" style="background:var(--bg-hover);color:var(--text-muted);cursor:wait;">${currentLang === 'zh' ? '重启中...' : 'Restarting...'}</button>` : ''}
+                            ${isDownloading ?
+                                `<button class="btn btn-xs" style="background:var(--info-bg);color:var(--info);cursor:wait;">⬇ ${currentLang === 'zh' ? '下载中...' : 'Downloading...'}</button>` : ''}
+                            ${!isRunning && !isRestarting ?
+                                `<button class="btn btn-outline btn-xs" onclick="openEditModal(getGameById(${game.id}))">✏️ ${currentLang === 'zh' ? '编辑' : 'Edit'}</button>
+                                 <button class="btn btn-outline btn-xs" style="color:var(--danger);" onclick="deleteGame(${game.id})">🗑 ${currentLang === 'zh' ? '删除' : 'Del'}</button>
+                                 ${exeExists ? `<button class="btn btn-outline btn-xs" onclick="openConfigEditor(${game.id})">📝 ${currentLang === 'zh' ? '配置' : 'Config'}</button>` : ''}
+                                 ${hasAppId ? `<button class="btn btn-info btn-xs" onclick="downloadGameServer(${game.id})">⬇ ${currentLang === 'zh' ? '下载' : 'Download'}</button>` : ''}
+                                 <button class="btn btn-outline btn-xs" onclick="openGameLogModal(${game.id}, '📄 ${escapeHtml(game.name)} - ${currentLang === 'zh' ? '运行日志' : 'Runtime Log'}')">📋 ${currentLang === 'zh' ? '日志' : 'Log'}</button>` : ''}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            const running = games.filter(g => g.status === 'running').length;
+            const totalCpu = games.reduce((sum, g) => sum + (g.cpu || 0), 0);
+            const totalMem = games.reduce((sum, g) => sum + (g.memory || 0), 0);
+            document.getElementById('statTotal').textContent = games.length;
+            document.getElementById('statRunning').textContent = running;
+            document.getElementById('statCpu').textContent = Math.round(totalCpu * 100) / 100 + '%';
+            document.getElementById('statMem').textContent = Math.round(totalMem * 100) / 100 + ' MB';
+            document.getElementById('runningBadge').textContent = running;
+        }
+
+        function getGameById(id) {
+            return games.find(g => g.id === id);
+        }
+
+        function toggleGameCheck(id) {
+            const cb = document.querySelector(`.game-checkbox[data-id="${id}"]`);
+            if (cb) { cb.checked = !cb.checked; toggleGameSelect(id, cb.checked); }
+        }
+
+        function toggleGameSelect(id, checked) {
+            if (checked) selectedGames.add(id);
+            else selectedGames.delete(id);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function statusText(status) {
+            const map = {
+                'running': t('runningStatus'),
+                'stopped': t('stoppedStatus'),
+                'restarting': t('restartingStatus'),
+                'downloading': t('downloadingStatus')
+            };
+            return map[status] || status;
+        }
+
+        // ==================== 页面切换 ====================
+        function switchPage(page, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const pageEl = document.getElementById('page-' + page);
+            if (pageEl) pageEl.classList.add('active');
+            if (el) el.classList.add('active');
+
+            if (page === 'dashboard' || page === 'games') {
+                loadGames();
+            } else if (page === 'settings') {
+                renderSettingsPage();
+            } else if (page === 'files') {
+                fmPageInit();
+            } else if (page === 'configs') {
+                configMgrInit();
+            } else if (page === 'mods') {
+                modMgrInit();
+            }
+        }
+
+        // ==================== 设置页面 ====================
+        async function renderSettingsPage() {
+            try {
+                const res = await fetch('/api/settings');
+                const settings = await res.json();
+                document.getElementById('langSelect').value = settings.lang || 'zh';
+                document.getElementById('steamUserInput').value = settings.steamUser || '';
+                document.getElementById('steamPassInput').value = settings.steamPass || '';
+                if (settings.lang && settings.lang !== currentLang) {
+                    currentLang = settings.lang;
+                    applyAllTranslations();
+                }
+            } catch (e) { console.error(e); }
+            checkSteamCMD();
+        }
+
+        async function saveSettings() {
+            const data = {
+                lang: document.getElementById('langSelect').value,
+                steamUser: document.getElementById('steamUserInput').value,
+                steamPass: document.getElementById('steamPassInput').value
+            };
+            try {
+                const res = await fetch('/api/settings', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    showToast(t('settingsSaved'), 'success');
+                    if (data.lang !== currentLang) {
+                        changeLanguage(data.lang);
+                    }
+                }
+            } catch (e) { showToast(t('networkError'), 'error'); }
+        }
+
+        async function checkSteamCMD() {
+            try {
+                const res = await fetch('/api/check-steamcmd');
+                const data = await res.json();
+                const statusEl = document.getElementById('steamcmdStatus');
+                statusEl.textContent = data.installed ? t('steamcmdInstalled') + (data.path ? ' (' + data.path + ')' : '') : t('steamcmdNotInstalled');
+                statusEl.style.color = data.installed ? 'var(--success)' : 'var(--danger)';
+            } catch (e) {
+                document.getElementById('steamcmdStatus').textContent = t('checking');
+            }
+        }
+
+        async function installDeps() {
+            try {
+                const res = await fetch('/api/install-deps', { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    // 自动打开日志窗口
+                    openLogModal(data.taskId, '🔧 ' + (currentLang === 'zh' ? '安装依赖日志' : 'Dependency Install Log'), null);
+                    // 安装完成后检查 steamcmd
+                    const checkInterval = setInterval(async () => {
+                        const logRes = await fetch(`/api/install-deps/log?offset=0`);
+                        const logData = await logRes.json();
+                        if (logData.finished) {
+                            clearInterval(checkInterval);
+                            setTimeout(checkSteamCMD, 1000);
+                        }
+                    }, 2000);
+                } else {
+                    showToast(currentLang === 'zh' ? '安装启动失败' : 'Install failed to start', 'error');
+                }
+            } catch (e) { showToast(t('networkError'), 'error'); }
+        }
+
+        // ==================== 数据加载 ====================
+        async function loadGames() {
+            try {
+                const res = await fetch('/api/games');
+                games = await res.json();
+                renderGames();
+                updateSidebarStats();
+            } catch (e) {
+                console.error('Failed to load games:', e);
+            }
+        }
+
+        async function updateSidebarStats() {
+            try {
+                const res = await fetch('/api/system');
+                const sys = await res.json();
+                document.getElementById('sidebarStats').innerHTML = `
+                    <div class="stat-row"><span><span class="stat-dot online"></span> ${currentLang === 'zh' ? '系统' : 'System'}</span><span>${sys.hostname}</span></div>
+                    <div class="stat-row"><span>${currentLang === 'zh' ? 'CPU 负载' : 'CPU Load'}</span><span>${sys.totalCpuUsage}%</span></div>
+                    <div class="stat-row"><span>${currentLang === 'zh' ? '内存' : 'Memory'}</span><span>${Math.round(sys.totalMemUsage)} / ${sys.totalMemory} GB</span></div>
+                    <div class="stat-row"><span>${currentLang === 'zh' ? '运行中' : 'Running'}</span><span>${sys.runningGames} / ${sys.totalGames}</span></div>
+                `;
+            } catch (e) {}
+        }
+
+        // ==================== 配置管理 ====================
+        let configMgrData = [];  // 当前加载的配置列表
+        let configMgrGameId = null;
+
+        async function configMgrInit() {
+            // 填充游戏选择下拉框
+            const sel = document.getElementById('configGameSelect');
+            if (sel.options.length <= 1) {
+                try {
+                    const res = await fetch('/api/games');
+                    const games = await res.json();
+                    games.forEach(g => {
+                        const opt = document.createElement('option');
+                        opt.value = g.id;
+                        opt.textContent = g.icon + ' ' + g.name + ' (ID:' + g.id + ')';
+                        sel.appendChild(opt);
+                    });
+                } catch(e) {}
+            }
+            // 如果已选择过游戏，重新加载
+            if (configMgrGameId) {
+                configMgrLoadConfigs();
+            }
+        }
+
+        async function configMgrLoadConfigs() {
+            const gameId = document.getElementById('configGameSelect').value;
+            if (!gameId) {
+                document.getElementById('configsContainer').innerHTML = 
+                    '<div style="text-align:center;padding:60px;color:var(--text-muted);">' + 
+                    (currentLang === 'zh' ? '请先选择一个游戏' : 'Please select a game first') + '</div>';
+                return;
+            }
+            configMgrGameId = parseInt(gameId);
+            
+            document.getElementById('configsContainer').innerHTML = 
+                '<div style="text-align:center;padding:60px;color:var(--text-muted);">' + 
+                (currentLang === 'zh' ? '加载中...' : 'Loading...') + '</div>';
+
+            try {
+                const res = await fetch('/api/games/' + gameId + '/configs/ui');
+                const data = await res.json();
+                configMgrData = data.configs || [];
+                document.getElementById('configMissionDir').textContent = 
+                    (currentLang === 'zh' ? '目录: ' : 'Dir: ') + (data.missionDir || '');
+                configMgrRender();
+            } catch(e) {
+                document.getElementById('configsContainer').innerHTML = 
+                    '<div style="text-align:center;padding:60px;color:var(--danger);">' + 
+                    (currentLang === 'zh' ? '加载失败: ' : 'Load failed: ') + e.message + '</div>';
+            }
+        }
+
+        async function configMgrRefresh() {
+            if (configMgrGameId) {
+                await configMgrLoadConfigs();
+            }
+        }
+
+        function configMgrRender() {
+            const container = document.getElementById('configsContainer');
+            if (!configMgrData || configMgrData.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:60px;color:var(--text-muted);">' +
+                    (currentLang === 'zh' ? '此游戏没有可管理的配置文件' : 'No configurable files for this game') + '</div>';
+                return;
+            }
+
+            let html = '';
+            configMgrData.forEach((cfg, idx) => {
+                const statusColor = cfg.exists ? 'var(--success)' : 'var(--danger)';
+                const statusText = cfg.exists ? '✓' : '✗';
+                const sizeText = cfg.exists ? (cfg.size > 1024 ? (cfg.size/1024).toFixed(1)+'KB' : cfg.size+'B') : '--';
+                
+                html += `<div class="settings-section" style="margin-bottom:16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                        <div style="flex:1;min-width:200px;">
+                            <h3 style="margin:0;display:flex;align-items:center;gap:8px;">
+                                <span style="color:${statusColor};font-size:16px;">${statusText}</span>
+                                ${cfg.title}
+                            </h3>
+                            <p style="margin:4px 0 0;color:var(--text-muted);font-size:12px;">${cfg.desc}</p>
+                            <p style="margin:2px 0 0;color:var(--text-muted);font-size:11px;">${cfg.path} (${sizeText})</p>
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            ${cfg.exists ? `<button class="btn btn-outline btn-sm" onclick="configMgrOpen(${idx})" data-zh="📝 编辑" data-en="📝 Edit">📝 编辑</button>` : 
+                                `<span style="color:var(--text-muted);font-size:12px;" data-zh="文件不存在" data-en="File not found">文件不存在</span>`}
+                        </div>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+            applyAllTranslations();
+        }
+
+        function configMgrOpen(idx) {
+            const cfg = configMgrData[idx];
+            if (!cfg || !cfg.data || cfg.data.error) {
+                showToast(cfg.data?.error || (currentLang === 'zh' ? '无法解析此配置' : 'Cannot parse this config'), 'error');
+                return;
+            }
+
+            const data = cfg.data;
+            let html = `<div class="config-edit-container" style="max-height:70vh;overflow-y:auto;padding-right:8px;">`;
+            
+            // 标题和描述
+            html += `<div style="margin-bottom:20px;">
+                <h3 style="color:var(--accent);margin:0;">${cfg.title}</h3>
+                <p style="color:var(--text-secondary);font-size:12px;margin:4px 0;">${cfg.path}</p>
+                <p style="color:var(--text-muted);font-size:12px;">${cfg.desc}</p>
+            </div>`;
+
+            if (data.sections && data.sections.length > 0) {
+                data.sections.forEach((section, si) => {
+                    if (!section) return;
+                    
+                    // 如果是多条目列表（有 sections 数组）
+                    if (section.sections && Array.isArray(section.sections)) {
+                        html += `<div style="margin-bottom:16px;border:1px solid var(--border);border-radius:8px;padding:12px;">
+                            <div style="font-weight:600;color:var(--text-primary);margin-bottom:8px;">${section.title || ''} <span style="color:var(--text-muted);font-size:11px;">(${section.sections.length} ${currentLang === 'zh' ? '项' : 'items'})</span></div>`;
+                        
+                        section.sections.forEach((sub, subi) => {
+                            html += configMgrRenderFields(sub, idx, si + '_' + subi, cfg.path);
+                        });
+                        html += `</div>`;
+                    } else if (section.fields && section.fields.length > 0) {
+                        // 单条目，有字段
+                        html += configMgrRenderFields(section, idx, '' + si, cfg.path);
+                    }
+                });
+            }
+
+            html += `</div>`;
+            
+            // 操作按钮
+            html += `<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+                <button class="btn btn-outline btn-sm" onclick="closeCfgEditModal()" data-zh="取消" data-en="Cancel">取消</button>
+                <button class="btn btn-primary btn-sm" onclick="configMgrSave(${idx})" data-zh="💾 保存到服务器" data-en="💾 Save to Server">💾 保存到服务器</button>
+            </div>`;
+
+            const modal = document.getElementById('cfgEditModal');
+            document.getElementById('cfgEditContent').innerHTML = html;
+            modal.classList.add('active');
+            applyAllTranslations();
+        }
+
+        function configMgrRenderFields(section, cfgIdx, sectionKey, cfgPath) {
+            if (!section || !section.fields) return '';
+            
+            let html = `<div style="margin-bottom:12px;padding:8px;background:var(--bg-secondary);border-radius:6px;">`;
+            if (section.title && section.title !== section.key) {
+                html += `<div style="font-weight:600;color:var(--text-primary);margin-bottom:6px;font-size:13px;">${section.title}</div>`;
+            }
+            
+            section.fields.forEach(field => {
+                const fieldId = `cfg_${cfgIdx}_${sectionKey}_${field.key}`.replace(/[^a-zA-Z0-9_]/g, '_');
+                const labelText = field.label || field.key;
+                html += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+                    <label for="${fieldId}" style="min-width:140px;color:var(--text-secondary);font-size:12px;font-weight:500;">${labelText}</label>`;
+                
+                if (field.type === 'textarea') {
+                    html += `<textarea id="${fieldId}" data-cfg-idx="${cfgIdx}" data-section="${sectionKey}" data-key="${field.key}" 
+                        style="flex:1;min-width:200px;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);font-size:13px;font-family:monospace;min-height:60px;resize:vertical;">${field.value || ''}</textarea>`;
+                } else {
+                    html += `<input type="text" id="${fieldId}" data-cfg-idx="${cfgIdx}" data-section="${sectionKey}" data-key="${field.key}" 
+                        value="${(field.value || '').replace(/"/g, '&quot;')}" 
+                        style="flex:1;min-width:150px;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);font-size:13px;font-family:monospace;">`;
+                }
+                html += `</div>`;
+            });
+            
+            html += `</div>`;
+            return html;
+        }
+
+        async function configMgrSave(idx) {
+            const cfg = configMgrData[idx];
+            if (!cfg) return;
+
+            // 收集所有修改的数据
+            const modal = document.getElementById('cfgEditModal');
+            const inputs = modal.querySelectorAll('input[data-cfg-idx], textarea[data-cfg-idx]');
+            const saveData = {};
+
+            inputs.forEach(inp => {
+                const section = inp.getAttribute('data-section');
+                const key = inp.getAttribute('data-key');
+                const value = inp.value;
+                
+                if (!saveData[section]) saveData[section] = {};
+                saveData[section][key] = value;
+            });
+
+            try {
+                const res = await fetch('/api/games/' + configMgrGameId + '/configs/save-ui', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: cfg.path, data: saveData })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    showToast(result.message || (currentLang === 'zh' ? '保存成功' : 'Saved successfully'), 'success');
+                    closeCfgEditModal();
+                    // 重新加载以刷新数据
+                    setTimeout(() => configMgrLoadConfigs(), 500);
+                } else {
+                    showToast((currentLang === 'zh' ? '保存失败: ' : 'Save failed: ') + (result.error || ''), 'error');
+                }
+            } catch(e) {
+                showToast((currentLang === 'zh' ? '网络错误: ' : 'Network error: ') + e.message, 'error');
+            }
+        }
+
+        function closeCfgEditModal() {
+            document.getElementById('cfgEditModal').classList.remove('active');
+        }
+
+        // ==================== Mod 管理 ====================
+        let modMgrMounted = [];
+        let modMgrDownloaded = [];
+        let modMgrGameId = null;
+
+        async function modMgrInit() {
+            const sel = document.getElementById('modGameSelect');
+            if (sel.options.length <= 1) {
+                try {
+                    const res = await fetch('/api/games');
+                    const games = await res.json();
+                    games.forEach(g => {
+                        const opt = document.createElement('option');
+                        opt.value = g.id;
+                        opt.textContent = g.icon + ' ' + g.name + ' (ID:' + g.id + ')';
+                        sel.appendChild(opt);
+                    });
+                } catch(e) {}
+            }
+            if (modMgrGameId) {
+                modMgrLoadMods();
+            }
+        }
+
+        async function modMgrLoadMods() {
+            const gameId = document.getElementById('modGameSelect').value;
+            if (!gameId) {
+                document.getElementById('modsContainer').innerHTML = 
+                    '<div style="text-align:center;padding:60px;color:var(--text-muted);">' + 
+                    (currentLang === 'zh' ? '请先选择一个游戏' : 'Please select a game first') + '</div>';
+                return;
+            }
+            modMgrGameId = parseInt(gameId);
+            
+            document.getElementById('modsContainer').innerHTML = 
+                '<div style="text-align:center;padding:60px;color:var(--text-muted);">' + 
+                (currentLang === 'zh' ? '加载中...' : 'Loading...') + '</div>';
+
+            try {
+                const res = await fetch('/api/games/' + gameId + '/mods');
+                const data = await res.json();
+                modMgrMounted = data.mountedMods || [];
+                modMgrDownloaded = data.downloadedMods || [];
+                modMgrRender();
+            } catch(e) {
+                document.getElementById('modsContainer').innerHTML = 
+                    '<div style="text-align:center;padding:60px;color:var(--danger);">' + 
+                    (currentLang === 'zh' ? '加载失败: ' : 'Load failed: ') + e.message + '</div>';
+            }
+        }
+
+        async function modMgrRefresh() {
+            if (modMgrGameId) {
+                await modMgrLoadMods();
+            }
+        }
+
+        async function modMgrDownload() {
+            if (!modMgrGameId) {
+                showToast(currentLang === 'zh' ? '请先选择游戏' : 'Please select a game first', 'warning');
+                return;
+            }
+            const input = document.getElementById('modDownloadInput');
+            const modInput = input.value.trim();
+            if (!modInput) {
+                showToast(currentLang === 'zh' ? '请输入Mod ID或名称' : 'Please enter Mod ID or name', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('modDownloadBtn');
+            btn.disabled = true;
+            btn.textContent = currentLang === 'zh' ? '⏳ 下载中...' : '⏳ Downloading...';
+            document.getElementById('modDownloadStatus').innerHTML = 
+                '<span style="color:var(--info);">' + (currentLang === 'zh' ? '正在提交下载任务...' : 'Submitting download task...') + '</span>';
+
+            try {
+                const res = await fetch('/api/games/' + modMgrGameId + '/mods/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ modId: modInput })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    document.getElementById('modDownloadStatus').innerHTML = 
+                        '<span style="color:var(--success);">✅ ' + data.message + '</span>';
+                    showToast(data.message, 'success');
+                    input.value = '';
+                    // 打开日志窗口跟踪下载进度
+                    if (data.taskId) {
+                        openLogModal(data.taskId, '📦 Mod下载日志', modMgrGameId);
+                    }
+                    // 定期检查并刷新
+                    const checkInterval = setInterval(async () => {
+                        try {
+                            const statusRes = await fetch('/api/games/' + modMgrGameId + '/mods/download/status?taskId=' + data.taskId);
+                            const statusData = await statusRes.json();
+                            if (statusData.status === 'completed' || statusData.status === 'failed') {
+                                clearInterval(checkInterval);
+                                modMgrLoadMods();
+                            }
+                        } catch(e) { clearInterval(checkInterval); }
+                    }, 3000);
+                } else {
+                    document.getElementById('modDownloadStatus').innerHTML = 
+                        '<span style="color:var(--danger);">❌ ' + (data.error || 'Download failed') + '</span>';
+                    showToast(data.error || 'Download failed', 'error');
+                }
+            } catch(e) {
+                document.getElementById('modDownloadStatus').innerHTML = 
+                    '<span style="color:var(--danger);">❌ ' + e.message + '</span>';
+                showToast(e.message, 'error');
+            }
+            
+            btn.disabled = false;
+            btn.textContent = currentLang === 'zh' ? '⬇️ 开始下载' : '⬇️ Download';
+        }
+
+        function modMgrRender() {
+            const container = document.getElementById('modsContainer');
+            const mountedMods = modMgrMounted || [];
+            const downloadedMods = modMgrDownloaded || [];
+            
+            if (mountedMods.length === 0 && downloadedMods.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:60px;color:var(--text-muted);">' +
+                    (currentLang === 'zh' ? '暂无Mod，请在上方输入Mod ID进行下载' : 'No mods yet, enter a Mod ID above to download') + '</div>';
+                return;
+            }
+            
+            let html = '';
+            
+            // ===== 已挂载的 Mod 列表 =====
+            html += '<div class="settings-section" style="margin-bottom:16px;">';
+            html += '<h3 data-zh="✅ 已挂载 Mod（拖拽调整顺序）" data-en="✅ Mounted Mods (drag to reorder)">✅ 已挂载 Mod（拖拽调整顺序）</h3>';
+            html += '<p style="color:var(--text-muted);font-size:12px;margin-top:4px;" data-zh="挂载顺序从上到下对应游戏加载顺序，取消勾选可卸载Mod" data-en="Mount order from top to bottom, uncheck to unmount">挂载顺序从上到下对应游戏加载顺序，取消勾选可卸载Mod</p>';
+            
+            if (mountedMods.length === 0) {
+                html += '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px;" data-zh="暂无已挂载的Mod" data-en="No mounted mods">暂无已挂载的Mod</div>';
+            } else {
+                html += '<div id="modListContainer" style="margin-top:12px;">';
+                mountedMods.forEach((mod, idx) => {
+                    html += renderModItem(mod, idx, true);
+                });
+                html += '</div>';
+            }
+            html += '</div>';
+            
+            // ===== 已下载未挂载的 Mod 列表 =====
+            if (downloadedMods.length > 0) {
+                html += '<div class="settings-section">';
+                html += '<h3 data-zh="📥 已下载未挂载 Mod" data-en="📥 Downloaded but Not Mounted">📥 已下载未挂载 Mod</h3>';
+                html += '<p style="color:var(--text-muted);font-size:12px;margin-top:4px;" data-zh="勾选复选框可将Mod挂载到游戏中" data-en="Check the box to mount the mod">勾选复选框可将Mod挂载到游戏中</p>';
+                html += '<div style="margin-top:12px;">';
+                downloadedMods.forEach((mod, idx) => {
+                    html += renderModItem(mod, idx, false);
+                });
+                html += '</div>';
+                html += '</div>';
+            }
+            
+            container.innerHTML = html;
+            applyAllTranslations();
+        }
+        
+        function renderModItem(mod, idx, isMounted) {
+            const sizeText = mod.size ? (mod.size > 1048576 ? (mod.size/1048576).toFixed(1)+'MB' : (mod.size/1024).toFixed(1)+'KB') : '--';
+            const statusColor = mod.exists ? 'var(--success)' : 'var(--danger)';
+            const modId = mod.publishedId || '';
+            const modName = mod.name || modId;
+            
+            let html = '<div class="mod-item" draggable="' + (isMounted ? 'true' : 'false') + '" data-mod-index="' + idx + '" data-mod-id="' + modId + '" data-is-mounted="' + isMounted + '"';
+            if (isMounted) {
+                html += ' ondragstart="modMgrDragStart(event)" ondragover="modMgrDragOver(event)" ondrop="modMgrDrop(event)" ondragend="modMgrDragEnd(event)"';
+            }
+            html += ' style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;' + (isMounted ? 'cursor:grab;' : '') + 'transition:all 0.2s ease;">';
+            
+            // 挂载勾选框
+            html += '<label class="toggle-switch" style="flex-shrink:0;width:40px;height:22px;" onclick="event.stopPropagation();">';
+            html += '<input type="checkbox" ' + (isMounted ? 'checked' : '') + ' onchange="modMgrToggleMount(\'' + modId + '\', this.checked)">';
+            html += '<span class="toggle-slider" style="border-radius:22px;"></span>';
+            html += '</label>';
+            
+            // 拖拽手柄（仅已挂载显示）
+            if (isMounted) {
+                html += '<span style="cursor:grab;color:var(--text-muted);font-size:18px;user-select:none;flex-shrink:0;" title="' + (currentLang === 'zh' ? '拖拽排序' : 'Drag to reorder') + '">⠿</span>';
+                html += '<span style="color:var(--text-muted);font-size:12px;min-width:24px;flex-shrink:0;">#' + (idx+1) + '</span>';
+            }
+            
+            // 状态图标
+            html += '<span style="color:' + statusColor + ';font-size:14px;flex-shrink:0;">' + (mod.exists ? '✅' : '❌') + '</span>';
+            
+            // Mod信息
+            html += '<div style="flex:1;min-width:120px;">';
+            html += '<div style="font-weight:600;color:var(--text-primary);">' + modName + '</div>';
+            html += '<div style="font-size:11px;color:var(--text-muted);">ID: ' + modId + ' | ' + sizeText + '</div>';
+            html += '</div>';
+            
+            // 操作按钮
+            html += '<div style="display:flex;gap:8px;flex-shrink:0;">';
+            if (isMounted) {
+                html += '<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();modMgrMoveUp(' + idx + ')" title="' + (currentLang === 'zh' ? '上移' : 'Move Up') + '" ' + (idx===0?'disabled':'') + '>⬆</button>';
+                html += '<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();modMgrMoveDown(' + idx + ')" title="' + (currentLang === 'zh' ? '下移' : 'Move Down') + '" ' + (idx===mountedMods.length-1?'disabled':'') + '>⬇</button>';
+            }
+            html += '<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();modMgrDelete(\'' + modId + '\')" style="color:var(--danger);border-color:var(--danger);" data-zh="🗑 删除" data-en="🗑 Delete">🗑 删除</button>';
+            html += '</div>';
+            
+            html += '</div>';
+            return html;
+        }
+
+        // 拖拽排序相关
+        let modDragSrcIdx = -1;
+
+        function modMgrDragStart(e) {
+            modDragSrcIdx = parseInt(e.target.closest('.mod-item').getAttribute('data-mod-index'));
+            e.target.closest('.mod-item').style.opacity = '0.4';
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function modMgrDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const item = e.target.closest('.mod-item');
+            if (item) {
+                item.style.borderColor = 'var(--accent)';
+                item.style.background = 'var(--bg-hover)';
+            }
+        }
+
+        function modMgrDragEnd(e) {
+            e.target.closest('.mod-item').style.opacity = '1';
+            document.querySelectorAll('.mod-item').forEach(el => {
+                el.style.borderColor = 'var(--border)';
+                el.style.background = 'var(--bg-secondary)';
+            });
+        }
+
+        function modMgrDrop(e) {
+            e.preventDefault();
+            const item = e.target.closest('.mod-item');
+            if (!item || item.getAttribute('data-is-mounted') !== 'true') return;
+            const targetIdx = parseInt(item.getAttribute('data-mod-index'));
+            if (modDragSrcIdx >= 0 && modDragSrcIdx !== targetIdx) {
+                const movedItem = modMgrMounted.splice(modDragSrcIdx, 1)[0];
+                modMgrMounted.splice(targetIdx, 0, movedItem);
+                modMgrRender();
+                modMgrSaveOrder();
+            }
+        }
+
+        async function modMgrMoveUp(idx) {
+            if (idx <= 0) return;
+            const item = modMgrMounted.splice(idx, 1)[0];
+            modMgrMounted.splice(idx - 1, 0, item);
+            modMgrRender();
+            await modMgrSaveOrder();
+        }
+
+        async function modMgrMoveDown(idx) {
+            if (idx >= modMgrMounted.length - 1) return;
+            const item = modMgrMounted.splice(idx, 1)[0];
+            modMgrMounted.splice(idx + 1, 0, item);
+            modMgrRender();
+            await modMgrSaveOrder();
+        }
+
+        async function modMgrToggleMount(modId, mount) {
+            try {
+                const res = await fetch('/api/games/' + modMgrGameId + '/mods/mount', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ publishedId: modId, mount: mount })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    await modMgrLoadMods();
+                } else {
+                    showToast((currentLang === 'zh' ? '操作失败: ' : 'Failed: ') + (data.error || ''), 'error');
+                    await modMgrLoadMods();
+                }
+            } catch(e) {
+                showToast(e.message, 'error');
+                await modMgrLoadMods();
+            }
+        }
+
+        async function modMgrSaveOrder() {
+            try {
+                const orderedIds = modMgrMounted.map(m => m.publishedId);
+                const res = await fetch('/api/games/' + modMgrGameId + '/mods/reorder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderedIds: orderedIds })
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    showToast((currentLang === 'zh' ? '排序保存失败' : 'Reorder save failed'), 'error');
+                }
+            } catch(e) {
+                showToast((currentLang === 'zh' ? '网络错误' : 'Network error'), 'error');
+            }
+        }
+
+        async function modMgrDelete(modId) {
+            if (!confirm((currentLang === 'zh' ? '确定要删除此Mod吗？这将删除所有Mod文件。' : 'Are you sure you want to delete this mod? All files will be removed.'))) {
+                return;
+            }
+            try {
+                const res = await fetch('/api/games/' + modMgrGameId + '/mods/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ publishedId: modId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    await modMgrLoadMods();
+                } else {
+                    showToast((currentLang === 'zh' ? '删除失败: ' : 'Delete failed: ') + (data.error || ''), 'error');
+                }
+            } catch(e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        // ==================== 初始化 ====================
+        async function init() {
+            // 加载保存的语言设置
+            try {
+                const res = await fetch('/api/settings');
+                const settings = await res.json();
+                if (settings.lang) {
+                    currentLang = settings.lang;
+                }
+            } catch (e) {}
+            applyAllTranslations();
+            loadGames();
+            setInterval(loadGames, 5000);
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal(); closeConfirm(); closeConfigModal(); closeCfgEditModal(); closeLogModal();
+            }
+            if (e.ctrlKey && e.key === 'n') { e.preventDefault(); openAddModal(); }
+        });
+
+        // 点击模态框外部关闭
+        document.getElementById('gameModal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+        document.getElementById('configModal').addEventListener('click', function(e) { if (e.target === this) closeConfigModal(); });
+        document.getElementById('cfgEditModal').addEventListener('click', function(e) { if (e.target === this) closeCfgEditModal(); });
+        document.getElementById('logModal').addEventListener('click', function(e) { if (e.target === this) closeLogModal(); });
+        document.getElementById('confirmDialog').addEventListener('click', function(e) { if (e.target === this) closeConfirm(); });
+
+        init();
+    </script>
+</body>
+</html>

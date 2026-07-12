@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+*.bak
+*.bak2
+*.bak3
+*.bak4
+.env
+/backup/
+deploy/
